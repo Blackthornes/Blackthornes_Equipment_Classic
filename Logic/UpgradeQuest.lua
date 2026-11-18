@@ -1617,6 +1617,12 @@ function UpgradeQuest:Check()
                 end
             end
             if ns.Finder then ns.Finder:MarkStale() end
+        elseif quest and self:NotForMe(quest) then
+            -- It is the other side's (or another race's or class's) quest,
+            -- picked before the finder knew: let it go quietly, and the tab
+            -- picks again.
+            quests[tab.key] = nil
+            if ns.Finder then ns.Finder:MarkStale() end
         elseif quest and (self:LighterArmor(quest) or self:HiddenWeapon(quest)
             or self:TankTwoHand(quest)) then
             -- Best Armor Only was ticked, an untrained weapon hidden, or
@@ -2066,6 +2072,21 @@ function UpgradeQuest:StopWatchingLanding()
     local ticker = self.watcher
     self.watcher = nil
     if ticker and type(ticker.Cancel) == "function" then pcall(ticker.Cancel, ticker) end
+end
+
+--------------------------------------------------------------------------------
+-- Quests the character can never be given
+--------------------------------------------------------------------------------
+
+--- Is this a quest the character can never be given: the other side's,
+--- another race's or class's, here or anywhere earlier in its chain?
+function UpgradeQuest:NotForMe(quest)
+    local source = quest and quest.source
+    local finder = ns.Finder
+    if not (finder and source and source.kind == "quest" and source.questID) then return false end
+    local player = finder:Player()
+    if not player then return false end
+    return not finder:QuestOpenTo(source.questID, player)
 end
 
 function UpgradeQuest:OnEnable()
