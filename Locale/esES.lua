@@ -1200,3 +1200,11 @@ L["Vendor picks first"] = "Vendedores primero"
 L["Vendors First"] = "Vendedores primero"
 L["You picked this one"] = "Tú elegiste esta"
 L["Your Gear: %s for level %d"] = "Tu equipo: %s para el nivel %d"
+
+-- Forget a character (2026-11-22).
+L["Forget Character:"] = "Olvidar personaje:"
+L["Forget"] = "Olvidar"
+L["Confirm"] = "Confirmar"
+L["This is the character you're playing, so it can't be forgotten."] = "Es el personaje con el que juegas, así que no se puede olvidar."
+L["For a character you deleted. Equipment stops picking gear for it. It shows up again if it logs in."] = "Para un personaje que borraste. Equipment deja de buscarle equipo. Vuelve a salir si se conecta."
+L["Equipment forgot %s."] = "Equipment olvidó a %s."

@@ -1199,3 +1199,11 @@ L["Vendor picks first"] = "Сначала торговцы"
 L["Vendors First"] = "Сначала торговцы"
 L["You picked this one"] = "Ты выбрал это сам"
 L["Your Gear: %s for level %d"] = "Твоё снаряжение: %s для уровня %d"
+
+-- Forget a character (2026-11-22).
+L["Forget Character:"] = "Забыть персонажа:"
+L["Forget"] = "Забыть"
+L["Confirm"] = "Подтвердить"
+L["This is the character you're playing, so it can't be forgotten."] = "Это персонаж, которым ты играешь, его нельзя забыть."
+L["For a character you deleted. Equipment stops picking gear for it. It shows up again if it logs in."] = "Для персонажа, которого ты удалил. Equipment больше не подбирает ему снаряжение. Он появится снова, если зайдёт в игру."
+L["Equipment forgot %s."] = "Equipment забыл %s."
