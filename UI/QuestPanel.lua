@@ -517,6 +517,13 @@ function QuestPanel:OptionLines()
         lines[#lines + 1] = { text = L["Quest Level:"] .. " " .. QuestPanel.QuestLevelsText(QuestPanel.QuestLevelsValue()),
             run = function() QuestPanel:OpenLevels() end }
     end
+    if quest and quest.SearchAgain then
+        -- Search Again: forget the old verdicts and look again now. Dim
+        -- while a search already runs.
+        lines[#lines + 1] = { text = L["Search Again"],
+            disabled = finder and finder.Scanning and finder:Scanning() or false,
+            run = function() quest:SearchAgain() end }
+    end
     lines[#lines + 1] = { text = L["Settings"], run = function()
         -- Opened on the Upgrade quest page (UI/SettingsPages.lua).
         if ns.db then ns.db.settingsPage = "quest" end

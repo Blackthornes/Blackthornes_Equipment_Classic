@@ -1210,3 +1210,6 @@ L["Confirm"] = "Bestätigen"
 L["This is the character you're playing, so it can't be forgotten."] = "Das ist der Charakter, mit dem du spielst. Ihn kannst du nicht vergessen."
 L["For a character you deleted. Equipment stops picking gear for it. It shows up again if it logs in."] = "Für einen Charakter, den du gelöscht hast. Equipment sucht keine Ausrüstung mehr für ihn. Er taucht wieder auf, wenn er sich einloggt."
 L["Equipment forgot %s."] = "Equipment hat %s vergessen."
+
+-- Search Again (2026-11-28).
+L["Search Again"] = "Erneut suchen"

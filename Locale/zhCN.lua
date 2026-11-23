@@ -1210,3 +1210,6 @@ L["Confirm"] = "确认"
 L["This is the character you're playing, so it can't be forgotten."] = "这是你正在玩的角色，不能忘记。"
 L["For a character you deleted. Equipment stops picking gear for it. It shows up again if it logs in."] = "用于你删掉的角色。Equipment 不再为它挑装备。它再登录时会重新出现。"
 L["Equipment forgot %s."] = "Equipment 已忘记 %s。"
+
+-- Search Again (2026-11-28).
+L["Search Again"] = "重新搜索"
