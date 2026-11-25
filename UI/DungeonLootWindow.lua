@@ -547,7 +547,11 @@ function DLUI:FillList()
             row.name:SetText(name)
             row.slot:SetText(line.slot)
             row.boss:SetText(ns.Names and ns.Names:NPC(line.boss) or line.boss)
-            if line.gain then
+            -- Owned already: where it is, not a gain to go and get.
+            row.gain:SetTextColor(Theme.Unpack(line.owned and "muted" or "upgrade"))
+            if line.owned then
+                row.gain:SetText(line.owned == "bank" and L["in your bank"] or L["in your bags"])
+            elseif line.gain then
                 row.gain:SetText(("%+d%%"):format(line.gain))
             elseif line.upgrade then
                 row.gain:SetText(L["empty slot"])
