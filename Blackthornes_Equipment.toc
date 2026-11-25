@@ -33,6 +33,7 @@ Data\Items.lua
 Data\WeaponTrainers.lua
 Data\Sources.lua
 Data\QuestStarts.lua
+Data\QuestNeeds.lua
 Data\QuestEnds.lua
 Data\NameIDs.lua
 Data\DungeonQuests.lua

@@ -1213,3 +1213,6 @@ L["Equipment forgot %s."] = "Equipment olvidó a %s."
 
 -- Search Again (2026-11-28).
 L["Search Again"] = "Buscar otra vez"
+
+-- Quests needed first (2026-11-25).
+L["It only drops while %s is in your quest log."] = "Solo cae mientras tengas %s en tu registro de misiones."
