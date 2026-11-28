@@ -310,8 +310,10 @@ function Tooltip:LinesFor(link, carried, bag, slot)
         return kept.lines
     end
     local lines = self:WorkOutLines(link, carried, bag, slot)
+    -- Were the item's details loaded when it was judged? (OnItemInfo.)
+    local okKnown, known = pcall(Items.Info, Items, link)
     lastLines = now and { link = link, carried = carried, where = where, generation = generation,
-        at = now, lines = lines } or nil
+        at = now, lines = lines, known = okKnown and known ~= nil } or nil
     return lines
 end
 
@@ -419,11 +421,15 @@ function Tooltip:InstallScriptHooks()
 end
 
 --- An item's details arrived. Forever says so each time a tooltip reads
---- gear it already knows, so the kept lines go only when the item they are
---- for is the one that arrived (or the client names no item).
+--- gear it already knows, the item under the pointer too, on every draw of
+--- its tooltip. So the kept lines go only when they were worked out before
+--- the item's details had loaded, and the item that arrived is theirs (or
+--- the client names no item). Lines judged with the details in hand stay:
+--- throwing them away judged the hovered item afresh five times a second
+--- (a player's report, 2026-11-28).
 function Tooltip.OnItemInfo(_, _, itemID)
     local kept = lastLines
-    if not kept then return end
+    if not kept or kept.known then return end
     local id = tonumber(itemID)
     local shown = type(kept.link) == "string" and tonumber(kept.link:match("item:(%d+)")) or nil
     if id and shown and id ~= shown then return end
