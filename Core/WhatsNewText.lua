@@ -5,7 +5,7 @@
 local _, ns = ...
 
 ns.WHATS_NEW = {
-    { version = "0.10.0", lines = {
+    { version = "0.10.1", lines = {
         "Biggest Upgrade First puts your best upgrade at the top.",
         "Search Again looks for upgrades once more.",
         "Dungeon Loot marks gear you already own.",
