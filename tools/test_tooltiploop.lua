@@ -111,8 +111,10 @@ suite.check("resting on a slot judges its gear once a second at most", judges <=
 suite.check("and starts no scan", scans == 0, scans)
 suite.check("the upgrades go back on with each draw, not a frame later", late == 0, late)
 suite.check("once a draw", slotWrites == 10, slotWrites)
-suite.check("the block's lines sit above the list, once",
-    tip._lines[5] and tip._lines[5]:find("Best Enchant", 1, true) and #tip._lines == 10, #tip._lines)
+-- Classic has no tooltip block: the enchant line sits right under the
+-- item's own lines, above the list, once.
+suite.check("the enchant line sits above the list, once",
+    tip._lines[4] and tip._lines[4]:find("Best enchant", 1, true) and #tip._lines == 8, #tip._lines)
 
 -- The Tooltips page, every line Off.
 for _, key in ipairs({ "tooltipLine", "whyTooltip", "suffixLine", "altTooltipLine", "enchantTooltip", "dropsTooltip" }) do
