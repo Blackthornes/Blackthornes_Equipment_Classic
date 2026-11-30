@@ -23,7 +23,7 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
-## 0.10.0
+## 0.10.1
 
 - Biggest Upgrade First puts your best upgrade at the top.
 - Search Again looks for upgrades once more.
