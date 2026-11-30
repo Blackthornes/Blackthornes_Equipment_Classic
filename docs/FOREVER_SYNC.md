@@ -3,7 +3,7 @@
 Where this Classic Era copy stands against Forever Equipment
 (`Blackthornes/Blackthornes_Equipment`). Forever is only ever read from here.
 
-Last Forever commit copied over: `23f0435` (Forever main, 2026-11-02).
+Last Forever commit copied over: `b1a004d` (Forever main, 2026-11-28).
 The first copy was made from `b871fde` (Forever main, the merge of
 its PR #244, 2026-10-23). This copy was made from it with its history on
 2026-10-24.
@@ -97,3 +97,20 @@ Brought over one at a time since:
   `911fd57`, `01e2083`, `c024185`, `4b2b0b0` and `6955d86`. The map marker
   clicks went on Era's own Show on map pin (`Waypoints.marked`), since
   Classic has no `MapPins:Spotlight`.
+- Idea checks of 2026-11-21 and 2026-11-28 (the owner said merge them,
+  2026-11-30): `0d9699c`, `0a1f633`, `d0b844d`, `83699d5`, `e50a98c`,
+  `4d34695`, `e9ed6f1`, `7810f5e`, `9bdc5e1`, `963b8ae`, `17be96e`,
+  `d8bb688`, `8f7e47d`, `f27e781`, `e54b4d9`, `a5ca172`, `ced4d31`,
+  `d8b8cb0`, `524addf`, `439982f`, `5203d3d`, `5762a84`, `356775a`,
+  `54f72da` and `b1a004d`. `5762a84` Search Again sits in the upgrade quest's
+  Options menu, since Classic has no small panel; `54f72da` marks owned gear
+  in Dungeon Loot, since Classic has no Dungeons tab. `356775a` keeps
+  Classic's own `Data/ForeverDrops.lua` and `tools/forever_facts.json`.
+  `7810f5e` takes only the other side's quest check, not `NotOffered`.
+  `5ca0a17` (hunters and thrown) needs nothing: Classic's hunter weapon list
+  has no thrown. Left for their own port: `c356890` (needs Forever's realm
+  code), `cba377c` (needs Forever's My Gear list, and Era links carry hex
+  colours), `fabe081` and `409a9b6` (the partner weapon; they build on
+  Forever's newer finder loop and tooltip block) and `1af561c` (its quest
+  data was made from Forever's quest list and maps, so it needs making
+  again from Classic's).
