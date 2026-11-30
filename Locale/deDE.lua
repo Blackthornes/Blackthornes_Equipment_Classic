@@ -1214,6 +1214,3 @@ L["Equipment forgot %s."] = "Equipment hat %s vergessen."
 
 -- Search Again (2026-11-28).
 L["Search Again"] = "Erneut suchen"
-
--- Quests needed first (2026-11-25).
-L["It only drops while %s is in your quest log."] = "Es droppt nur, solange %s in deinem Questlog ist."
