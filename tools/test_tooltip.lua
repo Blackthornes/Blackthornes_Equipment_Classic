@@ -99,6 +99,42 @@ postCall(tip, { id = 1, hyperlink = "item:1" })
 tip._scripts.OnTooltipCleared(tip)
 postCall(tip, { id = 1, hyperlink = "item:1" })
 suite.check("and new stat weights judge it afresh", judges == 1, judges)
+
+-- Forever says GET_ITEM_INFO_RECEIVED each time a tooltip reads gear it
+-- knows, the item under the pointer too. That threw the kept lines away on
+-- every draw, so hovering judged the item over and over. Only lines judged
+-- before the item's details had loaded go when it arrives.
+local function Fire(...) ns.eventFrame:GetScript("OnEvent")(ns.eventFrame, "GET_ITEM_INFO_RECEIVED", ...) end
+judges = 0
+for _ = 1, 5 do
+    Fire(2, true)
+    tip._scripts.OnTooltipCleared(tip)
+    tip._lines = {}
+    postCall(tip, { id = 1, hyperlink = "item:1" })
+    clock = clock + 0.15
+end
+suite.check("another item arriving keeps the lines while hovering", judges == 0, judges)
+for _ = 1, 5 do
+    Fire(1, true)
+    tip._scripts.OnTooltipCleared(tip)
+    tip._lines = {}
+    postCall(tip, { id = 1, hyperlink = "item:1" })
+    clock = clock + 0.15
+end
+suite.check("the item shown arriving on every draw keeps them too", judges <= 1, judges)
+-- An item the client had not loaded when it was judged: its arrival
+-- judges it afresh at once.
+clock = clock + 5
+tip._scripts.OnTooltipCleared(tip)
+tip._lines = {}
+postCall(tip, { id = 3, hyperlink = "item:3" })
+ITEMS["item:3"] = { loc = "INVTYPE_CHEST", class = 4, subclass = 2, stats = { ITEM_MOD_AGILITY_SHORT = 20 } }
+judges = 0
+Fire(3, true)
+tip._scripts.OnTooltipCleared(tip)
+tip._lines = {}
+postCall(tip, { id = 3, hyperlink = "item:3" })
+suite.check("an item judged before it loaded is judged afresh when it arrives", judges == 1, judges)
 ns.Compare.Judge = realJudge
 _G.GetTime = nil
 

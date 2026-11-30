@@ -134,13 +134,17 @@ function DL.SlotText(link, info)
 end
 
 --- One dungeon's rows for the chips picked: { rows = { { itemID, link,
---- boss, chance, slot, upgrade, gain (whole percent or nil), result } },
---- waiting, upgrades }. Rows come best first: upgrades by gain, an empty
---- slot's ahead of any, then the rest by name.
+--- boss, chance, slot, upgrade, gain (whole percent or nil), result, owned
+--- ("bags" or "bank" when you have it already) } }, waiting, upgrades }.
+--- Rows come best first: upgrades by gain, an empty slot's ahead of any,
+--- then the rest by name.
 function DL:Rows(key, armor, stat, upgradesOnly)
     local items = self:Index()[key] or {}
     local Finder, Compare = ns.Finder, ns.Compare
     local judged = Finder and Finder:Judged()
+    -- A drop owned already is no upgrade to go and get: its row says
+    -- where it is instead (Finder:Owned).
+    local owned = Finder and Finder.Owned and Finder:Owned() or {}
     local rows, waiting, upgrades, asked = {}, 0, 0, 0
     for itemID, drop in pairs(items) do
         local link = Link(itemID)
@@ -159,13 +163,15 @@ function DL:Rows(key, armor, stat, upgradesOnly)
                     local _, ok, judgedResult = Finder:JudgeOnce(judged, itemID)
                     result = ok and judgedResult or nil
                 end
-                local upgrade = result ~= nil and Compare.WearableUpgrade(result) == true
+                local where = owned[itemID]
+                local upgrade = not where and result ~= nil and Compare.WearableUpgrade(result) == true
                 if upgrade then upgrades = upgrades + 1 end
                 if upgrade or not upgradesOnly then
                     rows[#rows + 1] = {
                         itemID = itemID, link = link, boss = drop.boss, chance = drop.chance,
                         slot = DL.SlotText(link, info), upgrade = upgrade,
                         gain = upgrade and Finder.Shown(result) or nil, result = result,
+                        owned = where,
                         name = DL.NameOf(itemID),
                     }
                 end

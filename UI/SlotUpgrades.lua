@@ -47,6 +47,14 @@ function SlotUpgrades:IsEnabled()
     return not (ns.db and ns.db.slotUpgrades == false)
 end
 
+--- Does the list of upgrades go on a slot's tooltip? Not with the
+--- Tooltips page's "Tooltip Line:" on Off: that page turns off every line
+--- Equipment adds to a tooltip (a player's report, 2026-11-28). The arrows
+--- on the slots stay with "Character Sheet:".
+function SlotUpgrades:ListShown()
+    return self:IsEnabled() and not (ns.db and ns.db.tooltipLine == false)
+end
+
 local function Colored(key, text)
     local r, g, b = Theme.Unpack(key)
     return ("|cff%02x%02x%02x%s|r"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5),
@@ -122,7 +130,7 @@ end
 --- when the slot was hovered; the game redraws a slot's tooltip several
 --- times a second, and the same lines go back on each time.
 function SlotUpgrades:AddLines(tooltip, slot, picks, hidden)
-    if not self:IsEnabled() or not SLOT_NAMES[slot] then return end
+    if not self:ListShown() or not SLOT_NAMES[slot] then return end
     if not picks then
         local ok, found, held = pcall(self.PicksFor, self, slot)
         if not ok then return end
@@ -172,6 +180,10 @@ end
 
 --- A slot was hovered: work out its upgrades once and put them on.
 function SlotUpgrades:OnSlotEnter(tooltip, button, slot)
+    if not self:ListShown() then
+        self.tip = nil
+        return
+    end
     local ok, picks, hidden = pcall(self.PicksFor, self, slot)
     self.tip = { tooltip = tooltip, owner = button, slot = slot,
         picks = ok and picks or {}, hidden = ok and hidden or 0 }
@@ -195,6 +207,19 @@ function SlotUpgrades:Keep(tooltip)
     pcall(self.AddLines, self, tooltip, tip.slot, tip.picks, tip.hidden)
     self.keeping = false
     tip.lines = LineCount(tooltip)
+end
+
+--- The game drew an item tooltip again (the tooltip post-call). For the
+--- slot under the pointer the upgrades go back on in the same pass, so the
+--- tooltip is never shown short and then tall a frame later, five times a
+--- second. The shared block's lines go on first, whichever addon hooked
+--- first (writing it twice adds nothing), so the list stays under them.
+function SlotUpgrades:OnRedraw(tooltip, data)
+    local tip = self.tip
+    if not tip or tip.tooltip ~= tooltip then return end
+    local block = ns.TooltipBlock
+    if block and type(block.OnItem) == "function" then pcall(block.OnItem, tooltip, data) end
+    self:Keep(tooltip)
 end
 
 --------------------------------------------------------------------------------
@@ -287,7 +312,8 @@ function SlotUpgrades:Build()
     if self.frame then return self.frame end
     local frame = CreateFrame("Frame", "BlackthornesEquipmentSlotUpgrades", UIParent)
     frame:SetSize(WIDTH, 40 + SHOWN * ROW_HEIGHT + 40)
-    frame:SetFrameStrata("DIALOG")
+    frame:SetFrameStrata("HIGH")
+    frame:SetToplevel(true)
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
     Theme.Fill(frame, "window")
@@ -423,6 +449,16 @@ function SlotUpgrades:OnEnable()
     local tooltip = _G.GameTooltip
     if type(tooltip) == "table" and type(tooltip.HookScript) == "function" then
         pcall(tooltip.HookScript, tooltip, "OnUpdate", function(shown) SlotUpgrades:Keep(shown) end)
+    end
+    -- Where the game says each time it draws an item tooltip, the list goes
+    -- back on then; the OnUpdate above is for a client that does not.
+    local processor = rawget(_G, "TooltipDataProcessor")
+    local enum = rawget(_G, "Enum")
+    local itemType = type(enum) == "table" and type(enum.TooltipDataType) == "table" and enum.TooltipDataType.Item or nil
+    if type(processor) == "table" and type(processor.AddTooltipPostCall) == "function" and itemType ~= nil then
+        pcall(processor.AddTooltipPostCall, itemType, function(shown, data)
+            pcall(SlotUpgrades.OnRedraw, SlotUpgrades, shown, data)
+        end)
     end
     -- The character sheet may be made later on some clients.
     local frame = _G.CharacterFrame

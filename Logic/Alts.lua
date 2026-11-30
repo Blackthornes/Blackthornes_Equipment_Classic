@@ -158,6 +158,41 @@ function Alts:SkippedNames()
     return names
 end
 
+--------------------------------------------------------------------------------
+-- Forget a character
+--
+-- A player asked, the owner said build it (2026-11-22): a deleted alt kept
+-- being offered gear. Forget drops one character's note
+-- (characterGear[guid]) and its skip tick (skipUpgrades[guid]), so nothing
+-- judges gear for it or names it any more. Nothing else is touched. It
+-- never forgets the character playing, nor any character while the GUID
+-- can't be read (a dungeon): not sure who's playing means change nothing.
+-- A forgotten character that logs in again writes a new note.
+--------------------------------------------------------------------------------
+
+--- Can this character be forgotten? False for the one playing, or when the
+--- client won't say who that is.
+function Alts:CanForget(key)
+    if type(key) ~= "string" then return false end
+    local me = self.PlayerGUID()
+    if not me or key == me then return false end
+    return type(self:Notes()[key]) == "table" or self:IsSkipped(key)
+end
+
+--- Forget one character. Answers its whole name (or true) when done, nil
+--- when refused.
+function Alts:Forget(key)
+    if not self:CanForget(key) then return nil end
+    local name = self:NameOf(key)
+    self:Notes()[key] = nil
+    self:Skipped()[key] = nil
+    self.version = (self.version or 0) + 1
+    -- Every kept verdict may have named it; judge everything again.
+    if Weights.Changed then pcall(Weights.Changed, Weights) end
+    if ns.SettingsUI and ns.SettingsUI.Refresh then pcall(ns.SettingsUI.Refresh, ns.SettingsUI) end
+    return name or true
+end
+
 --- Write the character playing's note now.
 function Alts:Record()
     self.settling = false
@@ -241,13 +276,27 @@ function Alts.BankBags()
     return bags
 end
 
+--- The bank's gear as one string, to tell when it changed.
+local function BankKey(bank)
+    local links = {}
+    for _, entry in ipairs(type(bank) == "table" and bank or {}) do
+        links[#links + 1] = type(entry) == "table" and tostring(entry.link) or tostring(entry)
+    end
+    table.sort(links)
+    return table.concat(links, ",")
+end
+
 --- The bank is open: keep the gear in it on the character's note.
 function Alts:ReadBank()
     local guid = self.PlayerGUID()
     local note = guid and self:Notes()[guid]
     if type(note) ~= "table" then return false end
+    local before = BankKey(note.bank)
     note.bank = self.GearIn(self.BankBags(), false)
     note.bankAt = Call(_G.time)
+    -- Gear in the bank is owned: the upgrade lists leave it out
+    -- (Finder:Owned), so a change there starts them over.
+    if BankKey(note.bank) ~= before and ns.Finder and ns.Finder.MarkStale then ns.Finder:MarkStale() end
     self.version = (self.version or 0) + 1
     return true
 end
@@ -324,10 +373,16 @@ local function Against(note, link, info, weights)
     local slots = Compare.SLOTS[info.equipLoc]
     local worn = note.worn or {}
 
+    -- A worn piece the game has not loaded yet has no score: it is not
+    -- known to be worse, so the whole answer waits (`unknown`), as the
+    -- character playing's does (Compare:Against).
+    local unknown = false
     local function Score(slot)
         local item = worn[slot]
         if not item then return 0, true end
-        return Compare:ScoreOf(item, weights) or 0, false
+        local score = Compare:ScoreOf(item, weights)
+        if not score then unknown = true end
+        return score or 0, false
     end
     local function Kind(slot)
         local item = worn[slot]
@@ -361,7 +416,7 @@ local function Against(note, link, info, weights)
         empty = false
         weakest = (Score(16))
     end
-    return weakest or 0, empty, false
+    return weakest or 0, empty, false, unknown
 end
 
 --- How one item does for one character's note: nil when it is no upgrade
@@ -401,8 +456,8 @@ function Alts:Judge(note, link)
 
     local score = Compare:ScoreOf(link, weights)
     if not score or score <= 0 then return nil end
-    local against, empty, equipped = Against(note, link, info, weights)
-    if equipped then return nil end
+    local against, empty, equipped, unknown = Against(note, link, info, weights)
+    if equipped or unknown then return nil end
 
     local result = {}
     local needs = math.max(info.minLevel or 0, fromLevel or 0)

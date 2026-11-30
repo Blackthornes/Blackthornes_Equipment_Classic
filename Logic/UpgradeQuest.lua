@@ -193,10 +193,42 @@ function UpgradeQuest:Quests()
     return char.upgradeQuestTabs
 end
 
---- The tab picked: "vendor" until one is.
+--- The boxes in Where to get upgrades each tab leans on: Dungeons and
+--- Raids stays while either of its two is ticked.
+UpgradeQuest.TAB_BOXES = {
+    vendor = { "vendor" }, quest = { "quest" }, dungeon = { "dungeon", "raid" }, craft = { "craft" },
+}
+
+--- Is this tab shown? A tab whose boxes are all unticked in the gear
+--- window (`finderSourcesOff`) has nothing to chase, so the panel leaves
+--- it out. With every box unticked, every tab shows as before.
+function UpgradeQuest:TabShown(key)
+    if not IS_TAB[key] then return false end
+    local off = ns.db and ns.db.finderSourcesOff
+    if type(off) ~= "table" then return true end
+    local function On(tabKey)
+        for _, kind in ipairs(self.TAB_BOXES[tabKey] or { tabKey }) do
+            if off[kind] ~= true then return true end
+        end
+        return false
+    end
+    if On(key) then return true end
+    for _, tab in ipairs(TABS) do
+        if On(tab.key) then return false end
+    end
+    return true
+end
+
+--- The tab picked: "vendor" until one is. A picked tab that is left out
+--- gives way to the first tab still shown.
 function UpgradeQuest:Tab()
     local tab = ns.charDB and ns.charDB.upgradeQuestTab
-    return IS_TAB[tab] and tab or "vendor"
+    tab = IS_TAB[tab] and tab or "vendor"
+    if self:TabShown(tab) then return tab end
+    for _, each in ipairs(TABS) do
+        if self:TabShown(each.key) then return each.key end
+    end
+    return tab
 end
 
 --- The quest on the picked tab, or nil.
@@ -402,11 +434,14 @@ function UpgradeQuest:SetStepOnly(on)
     end
 end
 
---- Is a source in the zone `here`? A dungeon counts from its entrance's
---- zone and from inside. Gear made from what you know has no place, so it
---- is in every zone, and so is anything when the zone is not known.
+--- Is a source in the zone `here`? Dungeon and raid drops are in every
+--- zone: you are never standing in a dungeon's zone while you look for one,
+--- so "This zone only" hid them all (Trent, 2026-11-22). The Dungeons and
+--- Raids boxes still hide them. Gear made from what you know has no place,
+--- so it is in every zone, and so is anything when the zone is not known.
 function UpgradeQuest.InZone(source, here)
     if not here or type(source) ~= "table" then return true end
+    if source.kind == "dungeon" then return true end
     local zone = UpgradeQuest.SourceZone(source)
     if not zone then
         -- A quest is always somewhere: one whose start is not known is not
@@ -449,11 +484,49 @@ end
 --- How much a pick is worth going after: how much better it is, times how
 --- easy its source is.
 local function Worth(result, gain, ease)
+    -- Biggest Upgrade First: the % gain the player sees decides, an empty
+    -- slot above all; ease only breaks a tie in the whole percent shown.
+    if UpgradeQuest:BiggestFirst() then
+        return UpgradeQuest.PercentWorth(result, gain) + (ease or 0) / 10
+    end
     -- Filling an empty slot counts as a big step up.
     if result and result.empty then gain = math.max(gain, 1) * 1.5 end
     -- "Easy picks first" (How You Gear Up: Quick and Close) leans harder on ease.
     if UpgradeQuest:Sets("easy") then return gain * ease * ease end
     return gain * ease
+end
+
+--- Biggest Upgrade First (the owner asked 2026-11-23): saved account wide
+--- as `upgradeQuestBiggest`, off unless ticked. Only the order changes;
+--- what can be picked stays the same.
+function UpgradeQuest:BiggestFirst()
+    return ns.db ~= nil and ns.db.upgradeQuestBiggest == true
+end
+
+--- Tick or untick it. Each tab's quest that was not followed by hand is
+--- let go so the tab picks again in the new order.
+function UpgradeQuest:SetBiggestFirst(on)
+    if not ns.db then return end
+    on = on and true or false
+    if (ns.db.upgradeQuestBiggest == true) == on then return end
+    ns.db.upgradeQuestBiggest = on or nil
+    local quests = self:Quests()
+    for _, tab in ipairs(TABS) do
+        local quest = quests[tab.key]
+        if type(quest) == "table" and not quest.followed then quests[tab.key] = nil end
+    end
+    self:WindowFiltersChanged()
+end
+
+--- A pick's gain as the whole percent the player sees: an empty slot
+--- beats every percent, and gain over a worn piece worth nothing beats
+--- any ordinary one.
+function UpgradeQuest.PercentWorth(result, gain)
+    if type(result) == "table" and result.empty then return 1000000 end
+    local percent = type(result) == "table" and tonumber(result.percent) or nil
+    if percent then return math.floor(percent + 0.5) end
+    if (gain or 0) > 0 then return 100000 end
+    return 0
 end
 
 --- From a finder scan, the pick most worth going after: { pick, source },
@@ -513,7 +586,10 @@ function UpgradeQuest:Choose(found, except, tab)
     end
     local chosen, top = best, most
     if not chosen then chosen, top = bestRep, mostRep end
-    if chosen then chosen.why = UpgradeQuest.Why(chosen.pick.gain or 0, chosen.ease or 0, top) end
+    if chosen then
+        chosen.why = self:BiggestFirst() and "biggest"
+            or UpgradeQuest.Why(chosen.pick.gain or 0, chosen.ease or 0, top)
+    end
     return chosen
 end
 
@@ -638,6 +714,22 @@ function UpgradeQuest:FreshScan()
     end
     if not finder:Scanning() and self.scanFailed then return nil, "none" end
     return nil, "waiting"
+end
+
+--- Search for upgrades again now (the glass on the small panel): forget
+--- what the finder judged and scan every place again, a slice per frame.
+--- Does nothing while a search is already running.
+-- @return true when a new search was asked for
+function UpgradeQuest:SearchAgain()
+    local finder = ns.Finder
+    if not finder or finder:Scanning() then return false end
+    finder:ForgetVerdicts()
+    self.rescan = true
+    self.staleScans = 0
+    self.scanFailed = nil
+    self.letGo = nil
+    if self:IsEnabled() then self:Update() else self:Changed() end
+    return true
 end
 
 --- A finder scan to pick from. Waits a little for the server to answer
@@ -1385,31 +1477,65 @@ function UpgradeQuest:Changed()
     end
 end
 
+--- The verdict on a quest's item. One look at the quests (Check) asks
+--- about each item four or five times over, on every bag and quest log
+--- change; it is judged once per look and the answer shared. Read only.
+function UpgradeQuest:JudgeQuest(quest)
+    local memo = self.judgedThisLook
+    local link = quest.link
+    local kept = memo and link ~= nil and memo[link]
+    if kept then return kept.ok, kept.result end
+    local ok, result = pcall(ns.Compare.Judge, ns.Compare, link)
+    if memo and link ~= nil then memo[link] = { ok = ok, result = result } end
+    return ok, result
+end
+
 --- Is the quest's item still an upgrade worth the trip? False when
 --- something as good or better is worn now (found elsewhere, say).
 function UpgradeQuest:StillWanted(quest)
-    local ok, result = pcall(ns.Compare.Judge, ns.Compare, quest.link)
+    local ok, result = self:JudgeQuest(quest)
     if not ok or not result then return true end
     if result.verdict == "downgrade" or result.verdict == "same" then return false end
+    self:FreshGain(quest, result)
     return true
+end
+
+--- Keep the quest's "+N% over what you wear" true to the gear worn now. It
+--- was worked out once, when the quest was picked, and kept: after a new
+--- weapon or off hand went on, the panel still said the old number while
+--- the item's tooltip said the new one. Judged like the finder judges
+--- (gear with random rolls at its best roll), else like the tooltip.
+function UpgradeQuest:FreshGain(quest, result)
+    local finder = ns.Finder
+    if finder and finder.JudgeOnce and finder.Judged and quest.itemID then
+        local ok, _, judgedOK, judged = pcall(function()
+            return finder:JudgeOnce(finder:Judged(), quest.itemID)
+        end)
+        if ok and judgedOK and type(judged) == "table" and judged.verdict == "upgrade" then
+            result = judged
+        end
+    end
+    if type(result) ~= "table" or result.verdict ~= "upgrade" then return end
+    local how = ns.Compare:HowMuch(result)
+    if how then quest.howMuch = how end
 end
 
 --- Is the quest's item armor Best Armor Only now leaves out?
 function UpgradeQuest:LighterArmor(quest)
-    local ok, result = pcall(ns.Compare.Judge, ns.Compare, quest.link)
+    local ok, result = self:JudgeQuest(quest)
     return ok and type(result) == "table" and result.lighterArmor == true
 end
 
 --- Is the quest's item a two-hander, while judged as a shield tank spec?
 function UpgradeQuest:TankTwoHand(quest)
-    local ok, result = pcall(ns.Compare.Judge, ns.Compare, quest.link)
+    local ok, result = self:JudgeQuest(quest)
     return ok and type(result) == "table" and result.tankTwoHand == true
 end
 
 --- Is the quest's item a weapon this character hides until trained
 --- (Settings' Untrained Weapons on Hide, or its type ignored from a banner)?
 function UpgradeQuest:HiddenWeapon(quest)
-    local ok, result = pcall(ns.Compare.Judge, ns.Compare, quest.link)
+    local ok, result = self:JudgeQuest(quest)
     return ok and type(result) == "table" and result.ignoredSkill ~= nil
 end
 
@@ -1527,7 +1653,9 @@ end
 --- no longer an upgrade, and pick the next one when there is none.
 function UpgradeQuest:Update()
     self.updating = true
+    self.judgedThisLook = {}
     local ok, err = pcall(self.Check, self)
+    self.judgedThisLook = nil
     self.updating = false
     if not ok then error(err, 0) end
     -- Still waiting on the server: look again shortly, in case no more
@@ -1584,6 +1712,12 @@ function UpgradeQuest:Check()
                         text = L.Format("That's %d upgrade quests done. Picking your next one.", self:DoneCount()) })
                 end
             end
+            if ns.Finder then ns.Finder:MarkStale() end
+        elseif quest and self:NotForMe(quest) then
+            -- It is the other side's (or another race's or class's) quest,
+            -- picked before the finder knew: let it go quietly, and the tab
+            -- picks again.
+            quests[tab.key] = nil
             if ns.Finder then ns.Finder:MarkStale() end
         elseif quest and (self:LighterArmor(quest) or self:HiddenWeapon(quest)
             or self:TankTwoHand(quest)) then
@@ -1880,6 +2014,11 @@ function UpgradeQuest:WindowFiltersChanged()
             quests[tab.key] = nil
         end
     end
+    -- The tab shown was left out: the first tab still shown takes its
+    -- place, and stays picked when the box is ticked again.
+    if ns.charDB and ns.charDB.upgradeQuestTab and ns.charDB.upgradeQuestTab ~= self:Tab() then
+        ns.charDB.upgradeQuestTab = self:Tab()
+    end
     self:Mirror()
     self.rescan = true
     self.offer = nil
@@ -2029,6 +2168,21 @@ function UpgradeQuest:StopWatchingLanding()
     local ticker = self.watcher
     self.watcher = nil
     if ticker and type(ticker.Cancel) == "function" then pcall(ticker.Cancel, ticker) end
+end
+
+--------------------------------------------------------------------------------
+-- Quests the character can never be given
+--------------------------------------------------------------------------------
+
+--- Is this a quest the character can never be given: the other side's,
+--- another race's or class's, here or anywhere earlier in its chain?
+function UpgradeQuest:NotForMe(quest)
+    local source = quest and quest.source
+    local finder = ns.Finder
+    if not (finder and source and source.kind == "quest" and source.questID) then return false end
+    local player = finder:Player()
+    if not player then return false end
+    return not finder:QuestOpenTo(source.questID, player)
 end
 
 function UpgradeQuest:OnEnable()

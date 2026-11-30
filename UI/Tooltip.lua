@@ -310,8 +310,10 @@ function Tooltip:LinesFor(link, carried, bag, slot)
         return kept.lines
     end
     local lines = self:WorkOutLines(link, carried, bag, slot)
+    -- Were the item's details loaded when it was judged? (OnItemInfo.)
+    local okKnown, known = pcall(Items.Info, Items, link)
     lastLines = now and { link = link, carried = carried, where = where, generation = generation,
-        at = now, lines = lines } or nil
+        at = now, lines = lines, known = okKnown and known ~= nil } or nil
     return lines
 end
 
@@ -418,11 +420,28 @@ function Tooltip:InstallScriptHooks()
     return installed
 end
 
+--- An item's details arrived. Forever says so each time a tooltip reads
+--- gear it already knows, the item under the pointer too, on every draw of
+--- its tooltip. So the kept lines go only when they were worked out before
+--- the item's details had loaded, and the item that arrived is theirs (or
+--- the client names no item). Lines judged with the details in hand stay:
+--- throwing them away judged the hovered item afresh five times a second
+--- (a player's report, 2026-11-28).
+function Tooltip.OnItemInfo(_, _, itemID)
+    local kept = lastLines
+    if not kept or kept.known then return end
+    local id = tonumber(itemID)
+    local shown = type(kept.link) == "string" and tonumber(kept.link:match("item:(%d+)")) or nil
+    if id and shown and id ~= shown then return end
+    lastLines = nil
+end
+
 function Tooltip:OnEnable()
     for _, event in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "TRAIT_CONFIG_UPDATED",
-        "SKILL_LINES_CHANGED", "GET_ITEM_INFO_RECEIVED", "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE" }) do
+        "SKILL_LINES_CHANGED", "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE" }) do
         ns.RegisterEvent(self, event, Tooltip.ForgetLines)
     end
+    ns.RegisterEvent(self, "GET_ITEM_INFO_RECEIVED", Tooltip.OnItemInfo)
     self.fired = {}
     self.installed = {
         TooltipDataProcessor = self:InstallDataProcessor(),
