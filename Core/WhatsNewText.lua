@@ -5,14 +5,10 @@
 local _, ns = ...
 
 ns.WHATS_NEW = {
-    { version = "0.9.0", lines = {
-        "The upgrade quest panel says why an upgrade was picked and what it asks of you.",
-        "How You Gear Up picks a style for your upgrade quests.",
-        "An Upgrade Done plaque shows when the gear goes on.",
-        "Quest log rows show which rewards are upgrades.",
-        "Queue It on a pattern you learn later queues the craft once you learn it.",
-        "Mute All Sounds quiets every Blackthornes sound at once.",
-        "Windows remember where you drag them.",
+    { version = "0.10.0", lines = {
+        "Biggest Upgrade First puts your best upgrade at the top.",
+        "Search Again looks for upgrades once more.",
+        "Dungeon Loot marks gear you already own.",
     } },
     { version = "0.8.0", lines = {
         "Druids can judge gear as a Bear Tank.",
