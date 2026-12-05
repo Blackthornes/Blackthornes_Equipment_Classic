@@ -191,6 +191,33 @@ suite.check("close enough is You're there", state.mode == "arrived" and state.di
 ArrowUI:Draw(true)
 suite.check("with the green check", ArrowUI.check:IsShown() and not ArrowUI.arrow:IsShown())
 
+-- It stays a moment, then puts itself away; with a place after this one
+-- it moves on to it instead (the owner, 2026-12-05).
+do
+    for _ = 1, (ArrowUI.ARRIVED_HOLD - 1) * 2 do
+        clock = clock + 0.5
+        ArrowUI:Draw()
+    end
+    suite.check("there, it stays a moment", Arrow.IsOn() and ArrowUI.frame:IsShown())
+    clock = clock + 0.5
+    ArrowUI:Draw()
+    clock = clock + 0.5
+    ArrowUI:Draw()
+    suite.check("then puts itself away", not Arrow.IsOn() and not ArrowUI.frame:IsShown())
+    ArrowUI:Draw(true)
+    suite.check("and does not come back by itself", not Arrow.IsOn() and not ArrowUI.frame:IsShown())
+
+    ns.db.questArrow = true
+    local keepTargets, keepIndex = Arrow.targets, Arrow.index
+    Arrow.targets = { { zone = "Westfall", name = "A", x = 1, y = 1 }, { zone = "Westfall", name = "B", x = 2, y = 2 } }
+    Arrow.index = 1
+    suite.check("with a place after it, it moves on", Arrow:Arrived({ count = 2, index = 1 }) == false
+        and Arrow.IsOn() and Arrow.index == 2, Arrow.index)
+    Arrow.targets, Arrow.index, Arrow.choice = keepTargets, keepIndex, nil
+    Arrow:Changed(false)
+    clock = clock + 5
+end
+
 --------------------------------------------------------------------------------
 -- Inside, and unreadable
 --------------------------------------------------------------------------------
