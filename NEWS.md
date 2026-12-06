@@ -23,6 +23,15 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 0.11.0
+
+- The way there walks around zones too high for you.
+- The way there leads a ghost back to its body.
+- The arrow's close gem puts it away for good.
+
+Fixes and changes:
+- Various bug fixes.
+
 ## 0.10.1
 
 - Biggest Upgrade First puts your best upgrade at the top.

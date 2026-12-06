@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 0.11.0
+
+- The way there walks around zones too high for you.
+- The way there leads a ghost back to its body.
+- The arrow's close gem puts it away for good.
+- Various bug fixes.
+
 ## 0.10.1
 
 - Biggest Upgrade First puts your best upgrade at the top.
