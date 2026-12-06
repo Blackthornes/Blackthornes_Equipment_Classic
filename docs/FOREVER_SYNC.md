@@ -3,7 +3,7 @@
 Where this Classic Era copy stands against Forever Equipment
 (`Blackthornes/Blackthornes_Equipment`). Forever is only ever read from here.
 
-Last Forever commit copied over: `b1a004d` (Forever main, 2026-11-28).
+Last Forever commit copied over: `18fcaf6` (Forever main, 2026-12-06).
 The first copy was made from `b871fde` (Forever main, the merge of
 its PR #244, 2026-10-23). This copy was made from it with its history on
 2026-10-24.
@@ -114,3 +114,27 @@ Brought over one at a time since:
   Forever's newer finder loop and tooltip block) and `1af561c` (its quest
   data was made from Forever's quest list and maps, so it needs making
   again from Classic's).
+- Catch-up of 2026-12-06 (the owner said catch up and merge, no asking):
+  `2d16eed` (materials in the bags no longer tick the skill and recipe
+  steps), `80b7a69` and `3effe7e` (off-hand weapons weighed at half their
+  damage, with `OffHandCut` and `OffHandScore` from `a7cd37d`; Classic reads
+  `weights.meleeDps` since it has no `Weights.WeightOf`, and the test asks
+  `Weights:ForPlayer()` since Classic's Judge keeps no weights on its
+  answer), `a018912` (makers only on this realm and side), `9237b16` (the
+  shared table built less often, the idea check leftover) and `d241a33`
+  (the next batch asked for at once). `e557cf4` needs nothing: Classic
+  already shows no Forever tag. Left out: everything built on Forever's
+  `Core/Worker.lua`, backup weapons or Off Spec (`258ed78`, `5aaf850`,
+  `341d13e`, `0e2cf65`, `1b74887`, `619dbf1`, `47fa72b`, `113fb1a`,
+  `a86256b`, `39459c0`, `fd84240`, `d403e2a`, `69e90ed`, `9162370`,
+  `3ff70f8`, `df13e22`, `576a509`, `a7b6942`, `bd5bc2c`) and `870147f`
+  (its test is for Forever's character sheet); data made from Forever's
+  tables (`db20af1`, `1af561c`, `b0c1a53`); Forever's Dungeons tab
+  (`b642fd6`); the tooltip reorder that drops the boss drop line Classic
+  keeps (`2ae9ec4`); shared files and looks, done by their own catch-up
+  (arrow, travel, SharedWindow, Settings and look commits); class training,
+  kept the same as Butler's (`691076b`, `9678376`, `18fcaf6`); Who Makes It,
+  which needs a Tradeskills change (`5b18f50`); Forever's sharing recipient
+  (`3c540b9`); commits that name other addons; release tools, notes, data
+  refreshes and changelogs. Still left from before: `c356890`, `cba377c`,
+  `fabe081` and `409a9b6`.
