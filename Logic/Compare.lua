@@ -105,6 +105,33 @@ function Compare:ScoreOf(link, weights)
     return score, hit, hitValue
 end
 
+--- A weapon in the off hand deals half its damage, as in classic. Its
+--- other stats count in full.
+Compare.OFF_HAND_DAMAGE = 0.5
+local OFF_HAND_WEAPONS = { INVTYPE_WEAPON = true, INVTYPE_WEAPONOFFHAND = true }
+
+--- How much less a weapon is worth held in the off hand: the half of its
+--- damage the game does not deal. 0 for a shield, a book or an orb.
+function Compare:OffHandCut(link, weights)
+    if type(link) ~= "string" or type(weights) ~= "table" then return 0 end
+    local info = Items:Info(link)
+    if not (info and OFF_HAND_WEAPONS[info.equipLoc]) then return 0 end
+    local raw = Items:Stats(link)
+    if not raw then return 0 end
+    local dps = Weights:Normalize(raw).dps
+    local weight = weights.meleeDps
+    if type(dps) ~= "number" or type(weight) ~= "number" then return 0 end
+    local factor = Weights:FactorFor(weights, info.classID, info.subclassID) or 1
+    return dps * weight * factor * (1 - Compare.OFF_HAND_DAMAGE)
+end
+
+--- A piece's score held in the off hand (Compare:ScoreOf less the cut).
+function Compare:OffHandScore(link, weights)
+    local score = self:ScoreOf(link, weights)
+    if type(score) ~= "number" then return nil end
+    return score - self:OffHandCut(link, weights)
+end
+
 --- Forget every kept score: what rating gives moves with the level.
 function Compare:ForgetScores()
     scores = setmetatable({}, { __mode = "k" })
@@ -225,9 +252,12 @@ function Compare:Against(link, equipLoc, weights, shieldTank, only)
     local slots = SLOTS[equipLoc]
 
     -- A one-handed weapon also fits the off hand, for a character who can
-    -- dual wield and is not holding a shield or book there or swinging a
+    -- dual wield and is not holding a shield there or swinging a
     -- two-hander. Otherwise an empty off hand would make every dagger look
-    -- like an upgrade.
+    -- like an upgrade. A held item there (a book, an orb, a fish) is up
+    -- against the weapon too (a player's report: a rogue holding a fish got
+    -- no arrow for a dagger in the bags).
+    local heldInOffHand = false
     if equipLoc == "INVTYPE_WEAPON"
         and Weights:CanDualWield(Weights:PlayerClass(), Items:PlayerLevel()) then
         local offHand = Items:Equipped(17)
@@ -236,8 +266,9 @@ function Compare:Against(link, equipLoc, weights, shieldTank, only)
         local mainInfo = mainHand and Items:Info(mainHand)
         local offIsWeapon = offInfo and (offInfo.equipLoc == "INVTYPE_WEAPON"
             or offInfo.equipLoc == "INVTYPE_WEAPONOFFHAND")
+        heldInOffHand = offInfo and offInfo.equipLoc == "INVTYPE_HOLDABLE" or false
         local mainIsTwoHand = mainInfo and mainInfo.equipLoc == "INVTYPE_2HWEAPON"
-        if offIsWeapon or (not offHand and mainHand and not mainIsTwoHand) then
+        if offIsWeapon or heldInOffHand or (not offHand and mainHand and not mainIsTwoHand) then
             slots = { 16, 17 }
         end
     end
@@ -261,33 +292,43 @@ function Compare:Against(link, equipLoc, weights, shieldTank, only)
             empty = false
             score, hit, value = self:ScoreOf(worn, weights)
             score = score or 0
+            -- Put in place of a held item, this weapon deals half its
+            -- damage, so the held item has that half to beat as well.
+            if slot == 17 and heldInOffHand then
+                score = score + self:OffHandCut(link, weights)
+            end
         end
         if not weakest or score < weakest then
             weakest, weakestSlot, wornHit, wornValue = score, slot, hit or 0, value or 0
         end
     end
 
-    -- A two-hander replaces the off hand too.
+    -- A two-hander replaces the off hand too. A weapon there deals half
+    -- its damage, so it counts for that much.
     if equipLoc == "INVTYPE_2HWEAPON" then
         local offHand = Items:Equipped(17)
         if offHand then
             empty = false
             local score, hit, value = self:ScoreOf(offHand, weights)
-            weakest = weakest + (score or 0)
+            score = (score or 0) - self:OffHandCut(offHand, weights)
+            weakest = weakest + score
             wornHit, wornValue = wornHit + (hit or 0), wornValue + (value or 0)
         end
     end
 
     -- An off-hand item cannot go on beside a two-hander; it is up against
     -- the two-hander itself. A shield tank wants a shield there anyway, so
-    -- for it the off hand counts as empty.
+    -- for it the off hand counts as empty. A weapon there deals half
+    -- its damage, so the two-hander has that half to beat as well (at full
+    -- damage a strong off-hand weapon showed as an upgrade, and once on,
+    -- the two-hander did).
     if slots[1] == 17 and not shieldTank then
         local mainHand = Items:Equipped(16)
         local mainInfo = mainHand and Items:Info(mainHand)
         if mainInfo and mainInfo.equipLoc == "INVTYPE_2HWEAPON" then
             empty = false
             local score, hit, value = self:ScoreOf(mainHand, weights)
-            weakest, wornHit, wornValue = score or 0, hit or 0, value or 0
+            weakest, wornHit, wornValue = (score or 0) + self:OffHandCut(link, weights), hit or 0, value or 0
         end
     end
 

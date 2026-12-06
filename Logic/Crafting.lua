@@ -257,6 +257,16 @@ function Crafting:Known()
             local okMe, me = pcall(chars.IsPlaying, chars, key)
             return okMe and me == true
         end
+        -- Tradeskills' own test of "can mail the one playing": the same
+        -- realm and side. Gear is mailed, so an alt on another realm can't
+        -- make it for this one (an RP-PvP alt was named, 2026-12-05). An
+        -- older Tradeskills, or a raise, falls back to the side alone.
+        local function InReach(key)
+            if not (chars and chars.InReach) then return nil end
+            local okReach, reach = pcall(chars.InReach, chars, key)
+            if okReach and type(reach) == "boolean" then return reach end
+            return nil
+        end
         for recipeID, recipe in pairs(recipes:GetAccountWide(true)) do
             NoteLearned(tonumber(recipeID) or recipeID, recipe)
             local entry = { alts = {} }
@@ -269,7 +279,9 @@ function Crafting:Known()
                     -- can make it for this one.
                     local record = characters[key]
                     local faction = type(record) == "table" and record.faction
-                    if not faction or not myFaction or faction == myFaction then
+                    local reach = InReach(key)
+                    if reach == nil then reach = not faction or not myFaction or faction == myFaction end
+                    if reach then
                         -- The whole name, first and last: WoW Forever
                         -- characters have a last name, and "Bob" or
                         -- "Bob B." may be more than one of them (asked
