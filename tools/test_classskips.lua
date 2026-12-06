@@ -11,6 +11,8 @@
 --   3. Old one-rank records still count; bringing the spell back clears
 --      them too.
 --   4. With no GUID nothing is kept.
+--   5. A skipped spell always has one row to bring it back, even before
+--      any rank is due.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("classskips")
@@ -81,6 +83,25 @@ ids = {}
 for _, spell in ipairs(CT:Plan().ready) do ids[#ids + 1] = spell.id end
 suite.check("bringing back clears both", table.concat(ids, ",") == "2,3,4,6" and #CT:SkippedLines() == 0,
     table.concat(ids, ","))
+
+-- 5. A spell skipped from Coming Soon, before any rank is due, still has
+-- a row under Skipped: with none, Show Skipped stayed hidden and nothing
+-- brought it back until its level (found 2026-12-06). One row a spell,
+-- however many ranks are due.
+level = 9
+CT:Changed()
+suite.check("Frost Nova is coming soon", CT:Plan().next[1] and CT:Plan().next[1].id == 3)
+CT:SetLineSkipped(3, true)
+local rows = CT:Plan().skipped
+suite.check("skipped from Coming Soon, it can be brought back", #rows == 1 and rows[1].id == 3, #rows)
+CT:SetLineSkipped(3, false)
+suite.check("and comes back", CT:Plan().next[1] and CT:Plan().next[1].id == 3 and #CT:Plan().skipped == 0)
+level = 12
+CT:Changed()
+CT:SetLineSkipped(2, true)
+rows = CT:Plan().skipped
+suite.check("a spell with two ranks due is one row", #rows == 1 and rows[1].id == 2, #rows)
+CT:SetLineSkipped(2, false)
 
 _G.BlackthornesButler = nil
 _G.UnitGUID = savedGUID
