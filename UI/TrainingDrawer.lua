@@ -125,13 +125,13 @@ local function CreateLine(parent, index)
     return row
 end
 
---- Skip a spell (a right-click on it), or bring a skipped one back. It
---- leaves the lists and costs here and in Butler; nothing is bought or
---- forgotten.
+--- Skip a spell, every rank now and later (a right-click on it), or bring
+--- a skipped one back. It leaves the lists and costs here and in Butler;
+--- nothing is bought or forgotten.
 function Drawer:Skip(spell, on)
     local training = ns.ClassTraining
     if not (training and spell and spell.id) then return end
-    training:SetSkipped(spell.id, on)
+    training:SetLineSkipped(spell.id, on)
     GameTooltip:Hide()
     self.key = nil
     self:Refresh()
