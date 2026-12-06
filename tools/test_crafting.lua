@@ -142,6 +142,20 @@ suite.check("in words, with the auction price beside it",
     Crafting:Describe(alt, Finder.Money))
 suite.check("the tooltip says so too", Crafting:TooltipLine(3003) == "Bob Wither can make this")
 
+-- An alt on another realm can't mail what it makes: Tradeskills says who
+-- is in reach (realm and side), and an RP-PvP alt was named as a maker for
+-- a PvE character (Discord, 2026-12-05).
+_G.BlackthornesTS.Characters = { InReach = function(_, key) return key == "me" end }
+Crafting:Forget()
+suite.check("an alt Tradeskills says is out of reach is not named", Source(3003).state ~= "alt",
+    Source(3003).state)
+_G.BlackthornesTS.Characters = { InReach = function() error("boom") end }
+Crafting:Forget()
+suite.check("a raise in that test falls back to the side alone", Source(3003).state == "alt"
+    and Source(3003).who[1] == "Bob Wither", Source(3003).state)
+_G.BlackthornesTS.Characters = nil
+Crafting:Forget()
+
 -- An older Tradeskills without the full name still gives the short one.
 _G.BlackthornesTS.Recipes.GetCharacterName = nil
 Crafting:Forget()

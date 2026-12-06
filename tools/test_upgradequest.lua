@@ -338,6 +338,42 @@ env.bags[0] = { "item:2318", "item:2318", "item:2318", "item:2318" }
 steps, current = Quest:Steps(craft)
 suite.check("materials in the bags tick it off", steps[1].done and current == 2, current)
 env.bags[0] = {}
+
+-- A Discord report: Leatherworking 77 of 80, the pattern not learned, yet
+-- every step up to Make was ticked, because having the materials carried
+-- the tick back over the skill and the recipe.
+do
+    local crafting = ns.Crafting
+    local oldProfessions, oldKnows, oldLearn = crafting.Professions, crafting.Knows, crafting.LearnText
+    crafting.Professions = function() return { [165] = 77 } end
+    crafting.Knows = function() return false end
+    crafting.LearnText = function() return "Pattern: Deviate Scale Gloves" end
+    local learnCraft = {
+        itemID = 2001, link = "item:2001",
+        source = { kind = "craft", state = "skill", profession = "Leatherworking", skill = 80, have = 77,
+            learn = 1, zone = "Kalimdor" },
+    }
+    _G.GetRealZoneText = function() return "Kalimdor" end
+    env.bags[0] = { "item:2318", "item:2318", "item:2318", "item:2318" }
+    steps, current = Quest:Steps(learnCraft)
+    suite.check("the craft with a skill to raise lists six steps", #steps == 6
+        and steps[1].text == "Raise Leatherworking to 80" and steps[3].text:find("Learn the recipe", 1, true),
+        steps[1] and steps[1].text)
+    suite.check("materials in the bags don't tick the skill", not steps[1].done, tostring(steps[1].done))
+    suite.check("materials in the bags don't tick the recipe", not steps[3].done, tostring(steps[3].done))
+    suite.check("the materials are still ticked", steps[4].done)
+    suite.check("raising the skill is the step to do now", current == 1, current)
+    crafting.Professions = function() return { [165] = 80 } end
+    steps, current = Quest:Steps(learnCraft)
+    suite.check("at 80 the skill ticks and the recipe is next", steps[1].done and not steps[3].done
+        and current == 3, current)
+    crafting.Knows = function() return true end
+    steps, current = Quest:Steps(learnCraft)
+    suite.check("with the recipe learned, Make is next", current == 5, current)
+    _G.GetRealZoneText = function() return "Westfall" end
+    crafting.Professions, crafting.Knows, crafting.LearnText = oldProfessions, oldKnows, oldLearn
+    env.bags[0] = {}
+end
 craft.source.state = "alt"
 craft.source.who = { "Bob" }
 steps = Quest:Steps(craft)

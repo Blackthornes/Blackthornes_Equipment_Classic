@@ -1409,6 +1409,9 @@ function UpgradeQuest:Steps(quest)
                 Add(L.Format("Gather the materials: %s", materials), all, nil,
                     cost and (source.partial and L.Format("About over %s to buy.", cost)
                         or L.Format("About %s to buy.", cost)) or nil)
+                -- Materials in the bags say nothing about the skill or the
+                -- recipe before them: those are read from the game.
+                steps[#steps].soft = true
             end
             Add(L.Format("Make %s (%s)", link, profession), have, nil)
         end

@@ -664,6 +664,13 @@ function Finder:Request(itemID)
     self.askedAt = self.askedAt or {}
     self.askedAt[itemID] = self.Now()
     self.tries[itemID] = (self.tries[itemID] or 0) + 1
+    -- One of the batch now out: once every one of them has answered, the
+    -- next batch goes at once (OnItemAnswer).
+    self.inBatch = self.inBatch or {}
+    if not self.inBatch[itemID] then
+        self.inBatch[itemID] = true
+        self.batchLeft = (self.batchLeft or 0) + 1
+    end
     local C = _G.C_Item
     local request = C and C.RequestLoadItemDataByID
     if type(request) == "function" then
@@ -684,9 +691,23 @@ function Finder:Awaited(itemID)
     return waited >= 0 and waited < ANSWER_WAIT
 end
 
---- Has the server been asked about this item as often as it will be?
+--- The items the server said it does not have, kept with the tooltip
+--- facts (the save's `itemFacts`, per build, Data/Items.lua), so a new
+--- session does not ask about them again. Nil without a save.
+function Finder.Missing()
+    local Facts = Items and Items.Facts
+    local ok, facts = pcall(function() return Facts and Facts() end)
+    if not ok or type(facts) ~= "table" then return nil end
+    if type(facts.missing) ~= "table" then facts.missing = {} end
+    return facts.missing
+end
+
+--- Has the server been asked about this item as often as it will be, or
+--- said it does not have it?
 function Finder:GaveUp(itemID)
-    return self.tries ~= nil and (self.tries[itemID] or 0) >= ASK_TRIES
+    if self.tries ~= nil and (self.tries[itemID] or 0) >= ASK_TRIES then return true end
+    local missing = self.Missing()
+    return missing ~= nil and missing[itemID] == true
 end
 
 --- Is the game's quest giver window (offer, progress or hand-in) open?
@@ -1240,6 +1261,8 @@ end
 function Finder:AskMore()
     local queue = self.queue
     local asked, held = 0, 0
+    -- A new batch. One still due from the last is left to its wait.
+    self.inBatch, self.batchLeft = {}, 0
     -- First what was asked before and never answered: the server drops some
     -- of a burst. Asked again here, with no scan in between, until each has
     -- had its tries. One asked a moment ago is left to wait.
@@ -1265,6 +1288,23 @@ function Finder:AskMore()
     return asked + held
 end
 
+--- Ask for the next batch on the next frame, when something that shows the
+--- items is up and some are left. The answer that called it has its own
+--- work to finish first.
+function Finder:AskNextSoon()
+    if self.askSoon then return end
+    local queue = self.queue
+    if not (queue and #queue > 0) or not self:KeepsAsking() then return end
+    local after = _G.C_Timer and _G.C_Timer.After
+    if type(after) ~= "function" then return end
+    self.askSoon = true
+    after(0, function()
+        Finder.askSoon = nil
+        if Finder.followUp or not Finder:KeepsAsking() then return end
+        Finder:AskMore()
+    end)
+end
+
 --- A batch was asked for. Should not one answer come within ANSWER_WAIT
 --- seconds, go on as if they had settled, so the rest are still asked for.
 function Finder:WaitForAnswers()
@@ -1283,7 +1323,7 @@ end
 --- GET_ITEM_INFO_RECEIVED: an answer about an item a scan asked for waits
 --- until no more have come for ANSWER_SETTLE seconds. Without timers it
 --- counts at once.
-function Finder:OnItemAnswer(itemID)
+function Finder:OnItemAnswer(itemID, success)
     -- One answer for each time we asked. An item asked about once is loaded
     -- again and again by the client (a tooltip, a link, our own list), and
     -- each of those used to start another scan with the window open.
@@ -1291,6 +1331,25 @@ function Finder:OnItemAnswer(itemID)
     local pending = self.pending
     if not (ok and id and pending and pending[id]) then return false end
     pending[id] = nil
+    -- The server does not have it: never asked again, and no scan waits on
+    -- it. Every full scan used to ask once more, three in all, while the
+    -- page said it was still asking (a player's report on 2.10.0).
+    local okSaid, lacks = pcall(function() return success == false end)
+    if okSaid and lacks then
+        self.tries = self.tries or {}
+        self.tries[id] = ASK_TRIES
+        local missing = self.Missing()
+        if missing then missing[id] = true end
+    end
+    -- The last of a batch is in: the next goes now, not after the burst
+    -- has been quiet for ANSWER_SETTLE seconds. Batches of 40 with that
+    -- wait between took minutes for a few thousand items. The first burst
+    -- after a real change still settles first, since a new scan follows.
+    if self.inBatch and self.inBatch[id] then
+        self.inBatch[id] = nil
+        self.batchLeft = (self.batchLeft or 1) - 1
+        if self.batchLeft <= 0 and not self.followUp then self:AskNextSoon() end
+    end
     -- Each answer starts its own wait; only the wait of the last answer in
     -- a burst finds the count unchanged and settles.
     self.answers = (self.answers or 0) + 1
@@ -1511,8 +1570,8 @@ function Finder:OnEnable()
     ns.RegisterEvent(self, "BAG_UPDATE_DELAYED", self.OnBags)
     -- Only answers a scan asked for: the client loads items for chat links
     -- and the auction house all the time. Counted once the burst settles.
-    ns.RegisterEvent(self, "GET_ITEM_INFO_RECEIVED", function(_, _, itemID)
-        Finder:OnItemAnswer(itemID)
+    ns.RegisterEvent(self, "GET_ITEM_INFO_RECEIVED", function(_, _, itemID, success)
+        Finder:OnItemAnswer(itemID, success)
     end)
     ns.RegisterEvent(self, "QUEST_TURNED_IN", self.OnQuestTurnedIn)
     -- Talents move the spec the weights come from: Forever's trait tree,
