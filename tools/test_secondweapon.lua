@@ -51,9 +51,12 @@ suite.check("an empty off hand takes the copy",
 env.worn = { [16] = "item:1", [17] = "item:1" }
 suite.check("one in each hand already: equipped", Compare:JudgeCarried("item:1").verdict == "equipped")
 
+-- A weak book in the off hand is up against the copy too (2026-11-29, a
+-- rogue holding a fish got no arrow; see tools/test_heldoffhand.lua).
 env.worn = { [16] = "item:1", [17] = "item:3" }
-suite.check("a book in the off hand: the copy has nowhere to go",
-    Compare:JudgeCarried("item:1").verdict == "equipped")
+result = Compare:JudgeCarried("item:1")
+suite.check("a weak book in the off hand: the copy goes there",
+    result and result.verdict == "upgrade" and result.slot == 17)
 
 -- Only one may be worn: the copy stays "equipped".
 env.worn = { [16] = "item:1", [17] = "item:2" }
