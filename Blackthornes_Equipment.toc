@@ -43,6 +43,7 @@ Data\ClassSpells.lua
 Data\Enchants.lua
 Data\Travel.lua
 Data\TravelZones.lua
+Data\TravelPaths.lua
 
 Logic\Weights.lua
 Logic\Compare.lua
@@ -117,6 +118,7 @@ UI\IgnoredWindow.lua
 UI\QuestArrow.lua
 UI\TravelCard.lua
 UI\TravelMap.lua
+UI\TravelTrail.lua
 
 # Answers for Blackthornes Butler, after the gear judging and bag icons it reads.
 Logic\Butler.lua

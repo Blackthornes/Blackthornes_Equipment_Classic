@@ -738,6 +738,8 @@ function QuestArrow:TripState(state, trip, here)
         local point = ns.Travel.MapPos(trip.continent, trip.north, trip.west)
         if point then point.mx, point.my = point.x, point.y end
         trip.point = point
+        -- The corpse run: "Your body" and how far.
+        if trip.corpse then state.distance = QuestArrow.Yards(yards) end
         if not trip.atStop then
             local far = QuestArrow.Yards(yards)
             state.note = state.note ~= "" and (state.note .. ", " .. far) or far
@@ -783,6 +785,9 @@ function QuestArrow:Check()
 
     ns.PrintRaw(("  in an instance: %s"):format(QuestArrow.Inside() and "yes, so the arrow hides" or "no"))
     if ns.TomTom then ns.PrintRaw(ns.TomTom.CheckLine()) end
+    if ns.Travel and ns.Travel.CorpseCheck then ns.PrintRaw(ns.Travel.CorpseCheck(self:Here())) end
+    if ns.Travel and ns.Travel.RideCheck then ns.PrintRaw(ns.Travel:RideCheck()) end
+    if ns.Travel and ns.Travel.PathCheck then ns.PrintRaw(ns.Travel:PathCheck()) end
     if ns.Travel then
         local count = 0
         for _ in pairs(ns.Travel:AllFlights()) do count = count + 1 end

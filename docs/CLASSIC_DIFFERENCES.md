@@ -198,3 +198,12 @@ spell power and healing, and halves the healers' spell power weight (0.8
 to 0.4, Holy 0.9 to 0.45) so it isn't counted twice. Classic takes both,
 but keeps its own weapon damage (0.3) and armor (0.01) weights for
 Restoration druids and shamans, as for every caster (`f4a4f22`).
+
+## The way there card keeps Era's look
+
+Forever's newer travel steps came over (2026-12-06), but Era keeps its
+older card with a row a step and its own dial. A step's "around" line
+(Walk Around Danger) goes under the step you are on, a teleport reads like
+the Hearthstone, and the arrow turns pale blue on a corpse run. Forever's
+walked borders (`Data/TravelPaths.lua`) came too; all six are in zones Era
+shares.
