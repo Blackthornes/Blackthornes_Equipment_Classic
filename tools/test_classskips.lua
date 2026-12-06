@@ -73,6 +73,18 @@ CT:Changed()
 suite.check("nothing is kept without a GUID", CT:SetLineSkipped(3, true) == false)
 guid = "Player-1-AAA"
 
+-- One rank skipped the old way, then the whole spell (Frostbolt is still
+-- skipped from 2.): one bring back clears both. Before, the old rank
+-- stayed skipped until a second one (found 2026-12-06).
+CT:Data().skipped[guid] = { [2] = 100 }
+CT:Changed()
+suite.check("the whole spell is skipped over an old one-rank skip", CT:IsSkipped(2) and CT:IsSkipped(4)
+    and #CT:SkippedLines() == 1)
+CT:SetLineSkipped(1, false)
+suite.check("one bring back clears the old rank too", not CT:IsSkipped(2) and not CT:IsSkipped(4)
+    and #CT:SkippedLines() == 0, #CT:SkippedLines())
+CT:SetLineSkipped(2, true)
+
 -- 3.
 CT:Data().skipped[guid] = { [3] = 100 }
 CT:Changed()

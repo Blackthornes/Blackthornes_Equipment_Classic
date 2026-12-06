@@ -447,13 +447,16 @@ function CT:SetLineSkipped(id, on)
         end
     end
     if not on then
+        -- Every old one-rank skip in the line, read from the records
+        -- themselves: a rank skipped both ways counts as skipped by line,
+        -- and was left skipped here until a second Bring Back (2026-12-06).
         local list = self:ClassList()
-        local skipped, byLine = self:Skipped()
+        local single = Newest(self, guid, "OwnSkips")
         if list then
             local lineOf = self.LinesOf(list)
             for _, entry in ipairs(list) do
                 local spellID = entry[1]
-                if lineOf[spellID] == root and skipped[spellID] and not byLine[spellID] then
+                if lineOf[spellID] == root and (single[spellID] or 0) > 0 then
                     Tell("KeepSkip", spellID)
                 end
             end
