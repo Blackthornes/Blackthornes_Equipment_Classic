@@ -86,6 +86,14 @@ function Rolls:Added(link)
     return any and added or nil
 end
 
+--- Is the game in English? The names above are only right there.
+local function EnglishClient()
+    local Waypoints = ns.Waypoints
+    if Waypoints and Waypoints.English then return Waypoints.English() end
+    local ok, locale = pcall(function() return GetLocale() .. "" end)
+    return not ok or locale:sub(1, 2) == "en"
+end
+
 local function Label(key)
     local name = _G[key]
     local ok, copy = pcall(function()
@@ -110,7 +118,9 @@ function Rolls:Describe(link)
         if stat then named[#named + 1] = stat end
     end
     table.sort(named)
-    local name = #named == #keys and NAMES[table.concat(named, "+")] or nil
+    -- Classic's roll names are English: on a client in another language the
+    -- roll is told by its stats alone (deep audit, 2026-12-07).
+    local name = #named == #keys and EnglishClient() and NAMES[table.concat(named, "+")] or nil
     return name, table.concat(parts, ", ")
 end
 
