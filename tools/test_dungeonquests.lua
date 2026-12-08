@@ -120,6 +120,29 @@ suite.check("a shipped Forever quest shows", all[900010] and all[900010].title =
 suite.check("it never covers Classic's own", all[2].title == "Hidden Enemies")
 suite.check("what this account learned fills in its giver and side",
     all[900010].giver == "A Giver" and all[900010].zone == "Tirisfal Glades" and all[900010].side == "H")
+-- A taker's side is only the side of whoever took it. A quest offered to
+-- both sides keeps no side (the Sparklematic 5200 went to the first
+-- taker's side, so the account's other side lost it).
+ns.FOREVER_DUNGEON_QUESTS[900011] = { forever, "Offered to Both", 18, 22, "", 0, "", "", 0, 0, 0, 0 }
+ns.FOREVER_DUNGEON_QUESTS[900012] = { forever, "Shipped as Both", 18, 22, "", 0, "", "", 0, 0, 0, 0 }
+ns.FOREVER_DUNGEON_QUESTS[900013] = { forever, "Given in Ironforge", 18, 22, "", 0, "", "", 0, 0, 0, 0 }
+local learnedBefore, shippedBefore = ns.db.learnedQuests, ns.ForeverQuests
+ns.db.learnedQuests = { [900011] = { title = "Offered to Both", side = "AH", rewards = {} },
+    [900013] = { title = "Given in Ironforge", side = "AH", rewards = {} } }
+ns.ForeverQuests = { [900012] = { title = "Shipped as Both", side = "AH", rewards = {} } }
+for questID, zone in pairs({ [900011] = "Stranglethorn Vale", [900012] = "Stranglethorn Vale", [900013] = "Ironforge" }) do
+    ns.db.learnedDungeonQuests[questID] = { dungeon = forever, title = "Taken", giver = "A Giver",
+        zone = zone, x = 60, y = 50, side = zone == "Ironforge" and "A" or "H" }
+end
+DQ.version = DQ.version + 1
+all = DQ:All()
+suite.check("a quest this account saw offered to both sides keeps no side",
+    all[900011].side == "" and all[900011].giver == "A Giver", all[900011].side)
+suite.check("nor one shipped as offered to both", all[900012].side == "", all[900012].side)
+suite.check("a quest given in a capital still takes that side", all[900013].side == "A", all[900013].side)
+ns.db.learnedQuests, ns.ForeverQuests = learnedBefore, shippedBefore
+for questID = 900011, 900013 do ns.db.learnedDungeonQuests[questID] = nil end
+
 ns.FOREVER_DUNGEON_QUESTS = realForever
 ns.db.learnedDungeonQuests[900010] = nil
 DQ.version = DQ.version + 1

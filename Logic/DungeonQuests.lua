@@ -134,6 +134,23 @@ end
 -- The quests
 --------------------------------------------------------------------------------
 
+--- Was the quest offered to both sides: shipped so, or seen so by this
+--- account (Logic/QuestLearn.lua keeps "AH")?
+local function OfferedToBoth(questID)
+    local learned = type(ns.db) == "table" and ns.db.learnedQuests
+    for _, list in pairs({ shipped = ns.ForeverQuests, learned = learned }) do
+        local rec = type(list) == "table" and list[questID]
+        if type(rec) == "table" and rec.side == "AH" then return true end
+    end
+    return false
+end
+
+--- The side that lives in a capital or a starting zone, or nil.
+local function HomeSide(zone)
+    local homes = ns.QuestLearn and ns.QuestLearn.HOME_SIDES
+    return type(zone) == "string" and type(homes) == "table" and homes[zone] or nil
+end
+
 --- Every dungeon quest, data and learned: [questID] = { questID, dungeon,
 --- title, min, level, side, classes, giver, zone, x, y, reward, prev,
 --- learned }. Laid out again only when a quest is learned.
@@ -159,7 +176,14 @@ function DQ:All()
             -- A shipped Forever quest whose giver the cache could not say.
             have.giver, have.zone = rec.giver, rec.zone
             have.x, have.y = Number(rec.x) or 0, Number(rec.y) or 0
-            if have.side == "" and (rec.side == "A" or rec.side == "H") then have.side = rec.side end
+            -- The side only of a quest never offered to both: a taker's side
+            -- is just the side of whoever took it, so the account's other
+            -- side lost the Sparklematic 5200. A capital or a starting zone
+            -- is that side's, as tools/forever_dungeon_quests.py has it.
+            if have.side == "" and (rec.side == "A" or rec.side == "H")
+                and (not OfferedToBoth(questID) or HomeSide(rec.zone)) then
+                have.side = rec.side
+            end
         elseif questID and not have and type(rec) == "table" and type(rec.dungeon) == "string"
             and type(rec.title) == "string" then
             all[questID] = { questID = questID, dungeon = rec.dungeon, title = rec.title,
