@@ -154,14 +154,46 @@ function Enchants:ShownName(recipeID)
     return name
 end
 
---- An enchant already on gear, in words: its name, else what it gives.
+--- Is the game in English? The data's enchant names are only right there.
+local function EnglishClient()
+    local Waypoints = ns.Waypoints
+    if Waypoints and Waypoints.English then return Waypoints.English() end
+    local ok, locale = pcall(function() return GetLocale() .. "" end)
+    return not ok or locale:sub(1, 2) == "en"
+end
+
+-- [stat key] = the weights' entry for it, built once.
+local statEntry
+-- Health and mana have no weight of their own: the game's words name them.
+local GAME_WORDS = { health = "HEALTH", mana = "MANA" }
+
+--- One stat an enchant gives, in the player's words: "+5 Defense", "+1% Hit".
+local function StatText(key, value)
+    if not statEntry then
+        statEntry = {}
+        for _, entry in ipairs(Weights.STAT_ORDER or {}) do statEntry[entry.key] = entry end
+    end
+    local entry = statEntry[key]
+    if entry then
+        return (entry.per and "+%d%% %s" or "+%d %s"):format(value, Weights.Label(entry.name))
+    end
+    local ok, word = pcall(function()
+        local text = GAME_WORDS[key] and _G[GAME_WORDS[key]]
+        if type(text) == "string" and text ~= "" then return text .. "" end
+    end)
+    return ("+%d %s"):format(value, ok and word or key)
+end
+
+--- An enchant already on gear, in words: its name, else what it gives. The
+--- data's names are English, so another client gets only what it gives, in
+--- its own words (bug pass, 2026-12-10).
 function Enchants:EnchantName(enchantID)
     local effect = Data().EFFECTS[enchantID]
     if not effect then return L["an enchant"] end
-    if effect.n then return effect.n end
+    if effect.n and EnglishClient() then return effect.n end
     local parts = {}
     for key, value in pairs(effect.s or {}) do
-        parts[#parts + 1] = ("+%d %s"):format(value, Weights.Label(key))
+        parts[#parts + 1] = StatText(key, value)
     end
     table.sort(parts)
     if effect.dmg then parts[#parts + 1] = L.Format("+%d weapon damage", effect.dmg) end
