@@ -471,6 +471,24 @@ function SettingsUI:BuildGear()
     end, ns.Compare and ns.Compare.BestArmorOnly() or false)
     controls.bestArmorOnly:SetPoint("TOPLEFT", CONTROL_X, -2)
 
+    -- Saved per character too: what hit is worth past the cap depends on
+    -- what the character fights.
+    local hitRow = pages:Row("gear", 1, L["Hit Cap:"], nil)
+    local hitNames = { [0] = L["Same Level"], [1] = L["Raid Bosses"] }
+    local function HitIndex() return ns.Compare and ns.Compare.HitTarget() == "raid" and 1 or 0 end
+    controls.hitCap = Widgets.CreateChoice(hitRow, {
+        min = 0, max = 1, step = 1, value = HitIndex(),
+        format = function(value) return hitNames[value] end,
+        onChange = function(value)
+            if ns.Compare then ns.Compare:SetHitTarget(value == 1 and "raid" or "same") end
+        end,
+    })
+    ns.SettingsPages.FitStepper(controls.hitCap, hitNames)
+    controls.hitCap:SetPoint("TOPLEFT", CONTROL_X, -2)
+    function controls.hitCap:Sync()
+        self:SetValue(HitIndex(), true)
+    end
+
     -- Characters skipped for upgrades (a player asked, the owner agreed
     -- 2026-10-14): pick one by its whole name, then tick it.
     pages:Section("gear", 1, L["YOUR CHARACTERS"])
@@ -1172,6 +1190,7 @@ function SettingsUI:Refresh()
     self:RefreshQuestSize()
     if self.weaponsRow then self.weaponsRow:SetDescription(self:WeaponsHint()) end
     controls.weapons:Sync()
+    controls.hitCap:Sync()
     controls.soloQuests:SetChecked(ns.db.soloQuestsOnly == true)
     controls.questZoneSwap:SetChecked(ns.db.upgradeQuestZoneSwap ~= false)
     controls.questStepOnly:SetChecked(ns.db.upgradeQuestStepOnly == true)

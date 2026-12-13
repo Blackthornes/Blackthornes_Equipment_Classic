@@ -151,9 +151,33 @@ end
 -- until 24%, so for them hit past 5% counts for half, up to 24%. The hit the
 -- character has now comes from the client (talents, racials and gear all
 -- in it); when it cannot be read, hit counts in full as before.
+--
+-- Hit Cap: in Settings picks the target. Same Level (the default) uses the
+-- numbers above; Raid Bosses, three levels higher, need 9% for weapons and
+-- 16% for spells (Classic's numbers). Kept per character in
+-- BlackthornesEquipmentCharDB.hitCap ("raid", or nil for Same Level).
 --------------------------------------------------------------------------------
 
 Compare.HIT_CAP = { melee = 5, spell = 3 }
+Compare.RAID_HIT_CAP = { melee = 9, spell = 16 }
+
+--- "raid" when this character aims at raid bosses, else "same".
+function Compare.HitTarget()
+    return type(ns.charDB) == "table" and ns.charDB.hitCap == "raid" and "raid" or "same"
+end
+
+--- Pick the target ("raid" or "same"), and judge everything again.
+function Compare:SetHitTarget(target)
+    if type(ns.charDB) ~= "table" then return end
+    ns.charDB.hitCap = target == "raid" and "raid" or nil
+    if ns.Weights and ns.Weights.Changed then ns.Weights:Changed() end
+end
+
+--- The hit cap in percent for "melee" or "spell", for the target picked.
+function Compare:HitCap(kind)
+    local caps = self.HitTarget() == "raid" and self.RAID_HIT_CAP or self.HIT_CAP
+    return caps[kind]
+end
 Compare.DUAL_WIELD_CAP = 24
 Compare.DUAL_WIELD_PAST_CAP = 0.5
 
@@ -224,7 +248,7 @@ function Compare:HitCapFor(weights, wornHit)
     if not kind then return nil end
     local current = self:CurrentHit(kind)
     if not current then return nil end
-    local cap = self.HIT_CAP[kind]
+    local cap = self:HitCap(kind)
     local dualCap = kind == "melee" and DualWielding() and self.DUAL_WIELD_CAP or nil
     local base = current - (wornHit or 0)
     return function(hit, hitValue)

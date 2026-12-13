@@ -112,6 +112,27 @@ function QuestLearn.JoinSides(a, b)
     return "AH"
 end
 
+--- The level a quest record opens at, never above the quest's own level:
+--- the record keeps the level of the character who first saw it, so a
+--- level 20 quest first seen at 49 says 49 (deep audit, 2026-12-07). Nil
+--- when the record says neither.
+-- Quests given in a side's own capital or starting zone stay that side's,
+-- even when a record saw them offered to both (Forever ec5d546).
+QuestLearn.HOME_SIDES = {
+    ["Stormwind City"] = "A", ["Ironforge"] = "A", ["Darnassus"] = "A",
+    ["Elwynn Forest"] = "A", ["Dun Morogh"] = "A", ["Teldrassil"] = "A",
+    ["Orgrimmar"] = "H", ["Undercity"] = "H", ["Thunder Bluff"] = "H",
+    ["Durotar"] = "H", ["Mulgore"] = "H", ["Tirisfal Glades"] = "H",
+}
+
+function QuestLearn.OpensAt(rec)
+    if type(rec) ~= "table" then return nil end
+    local min, level = tonumber(rec.min), tonumber(rec.level)
+    if level and level <= 0 then level = nil end
+    if min and level and min > level then return level end
+    return min
+end
+
 --- Lay one quest record over the data. Returns true when it added anything.
 function QuestLearn:Lay(questID, rec)
     local S = ns.Sources
@@ -119,9 +140,10 @@ function QuestLearn:Lay(questID, rec)
     if type(questID) ~= "number" or type(rec) ~= "table" or type(rec.title) ~= "string" then return false end
     local added = false
 
+    local opens = QuestLearn.OpensAt(rec)
     if not S.QUESTS[questID] then
         local level = tonumber(rec.level) or tonumber(rec.min) or 1
-        local min = tonumber(rec.min) or level
+        local min = opens or level
         S.QUESTS[questID] = {
             rec.title, min, level, 0, 0, type(rec.giver) == "string" and rec.giver or "",
             ZoneID(rec.zone), tonumber(rec.x) or 0, tonumber(rec.y) or 0, "",
@@ -131,6 +153,17 @@ function QuestLearn:Lay(questID, rec)
     end
     -- A learned quest is kept to the side that was offered it.
     local row = S.QUESTS[questID]
+    -- A later reading of a learned quest can bring the level it opens at
+    -- down, never up. A Classic quest keeps Classic's.
+    if row.learned and opens and opens < (tonumber(row[2]) or opens + 1) then
+        row[2] = opens
+        added = true
+    end
+    if row.learned and (row[6] == nil or row[6] == "") and type(rec.giver) == "string" and rec.giver ~= "" then
+        row[6], row[7] = rec.giver, ZoneID(rec.zone)
+        row[8], row[9] = tonumber(rec.x) or 0, tonumber(rec.y) or 0
+        added = true
+    end
     if row.learned and rec.side then
         local races = SideRaces(rec.side)
         if row[4] ~= races then row[4] = races; added = true end

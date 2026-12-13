@@ -96,6 +96,18 @@ function QuestArrow:SetOn(on)
     end
 end
 
+--- The pill showed "You're there" a moment (UI/QuestArrow.lua). The places
+--- are a walk: with one after this, the arrow moves on to it, and false.
+--- At the last, it puts itself away as its close gem does (the owner,
+--- 2026-12-05), and true.
+function QuestArrow:Arrived(state)
+    local count = type(state) == "table" and tonumber(state.count) or #(self.targets or {})
+    local index = type(state) == "table" and tonumber(state.index) or self.index or 1
+    if index < count and self:NextPlace() then return false end
+    self:SetOn(false)
+    return true
+end
+
 --- Something the arrow shows changed: work it out again on the next draw.
 function QuestArrow:Changed(reset)
     self.listedAt = nil

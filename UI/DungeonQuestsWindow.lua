@@ -348,7 +348,7 @@ function DQUI:BuildQuests()
 
     -- The foot: where the picked quest starts, and Show the Way: our marker
     -- on the map and the arrow (TomTom if picked).
-    local wayText = L["Show the Way"]
+    local wayText = L["Take Me There"]
     local way = Widgets.CreateButton(well, wayText, function()
         local quest = DQUI:PickedQuest()
         if not quest then return end
