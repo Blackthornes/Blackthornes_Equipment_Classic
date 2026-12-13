@@ -160,3 +160,16 @@ Brought over one at a time since:
   FILE_VERSION 10, `SharedWindow.STRATA`, `Strata`, the vendor's `below`).
   Not taken: `bd73884` (a launcher needs another library), `564cda0` and
   `d12dbff` (built on Forever's newer window, which Era's has not caught up to).
+- Idea check 2026-12-12 (the owner said do every one that fits Era):
+  `00d8c0a`, `691076b`, `9678376`, `18fcaf6` (class training lines can
+  be skipped, Take Me There), `61d7bf0` (roll names only on English
+  clients), `ec5d546` (a quest never opens above its own level; only
+  `OpensAt`, `HOME_SIDES` and the learned-quest part, since Era ships no
+  Forever quest data), `dc4e56b` (dungeon quests keep a capital's side),
+  `6ec0f03` (enchant names in the player's language), `2df0d6b`'s hit cap
+  choice (Era's own numbers, see CLASSIC_DIFFERENCES), the shared
+  minimap (`UI/SharedMinimap.lua` FILE_VERSION 5) and travel
+  (`Logic/Travel.lua` FILE_VERSION 9, Hearthstone timing). Not taken:
+  `9237b16` (already here), `1f6d6da`'s small panel and `2d874ee`
+  (Forever's newer windows), `f721233`, `3306daf`, `b961ec3` (Forever data
+  tools), `2df0d6b`'s Mental Dexterity (not in Era).

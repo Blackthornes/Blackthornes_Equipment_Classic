@@ -116,6 +116,15 @@ end
 --- the record keeps the level of the character who first saw it, so a
 --- level 20 quest first seen at 49 says 49 (deep audit, 2026-12-07). Nil
 --- when the record says neither.
+-- Quests given in a side's own capital or starting zone stay that side's,
+-- even when a record saw them offered to both (Forever ec5d546).
+QuestLearn.HOME_SIDES = {
+    ["Stormwind City"] = "A", ["Ironforge"] = "A", ["Darnassus"] = "A",
+    ["Elwynn Forest"] = "A", ["Dun Morogh"] = "A", ["Teldrassil"] = "A",
+    ["Orgrimmar"] = "H", ["Undercity"] = "H", ["Thunder Bluff"] = "H",
+    ["Durotar"] = "H", ["Mulgore"] = "H", ["Tirisfal Glades"] = "H",
+}
+
 function QuestLearn.OpensAt(rec)
     if type(rec) ~= "table" then return nil end
     local min, level = tonumber(rec.min), tonumber(rec.level)

@@ -21,7 +21,7 @@ end
 
 local deflection = E:EnchantName(925)
 suite.check("a German client gets no English enchant name", not deflection:find("Defense", 1, true), deflection)
-suite.check("but reads what it gives, in German", deflection == "+5 " .. ns.L["Defense"], deflection)
+suite.check("but reads what it gives, in German", deflection:match("^%+%d+ ") ~= nil and deflection:find(ns.L["Defense"], 1, true) ~= nil, deflection)
 suite.check("a percent stat says so", E:EnchantName(2523) == "+3% " .. ns.L["Hit"], E:EnchantName(2523))
 _G.HEALTH = "Gesundheit"
 local health

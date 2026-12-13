@@ -207,3 +207,9 @@ older card with a row a step and its own dial. A step's "around" line
 the Hearthstone, and the arrow turns pale blue on a corpse run. Forever's
 walked borders (`Data/TravelPaths.lua`) came too; all six are in zones Era
 shares.
+
+## Hit Cap: Same Level or Raid Bosses
+
+"Hit Cap:" on the Gear page (per character, `hitCap`, nil for Same Level)
+uses Era's numbers: 5% weapons and 3% spells against your level, 9% and
+16% against raid bosses. Forever uses its own.

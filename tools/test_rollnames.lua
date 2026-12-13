@@ -36,7 +36,7 @@ for _, entry in ipairs(lines) do
 end
 suite.check("the tooltip shows the roll line", line ~= nil)
 suite.check("in the player's language, with no English name",
-    line and not line[1]:find("of the", 1, true) and line.label == ns.L["Random Roll:"], line and line[1])
+    line and not line[1]:find("of the", 1, true) and line[1] == ns.L.Format("Random roll: %s", stats), line and line[1])
 
 local text = ns.Finder.RollText({ roll = { link = "item:4000::::::1", chance = 30, upgradeChance = 30 } })
 suite.check("Find Upgrades' roll line names no English roll either",
