@@ -4,6 +4,14 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 0.12.0
+
+- Class training lines can be skipped.
+- Take Me There points the way to a trainer.
+- Hit Cap picks Same Level or Raid Bosses.
+- Enchant names show in your language.
+- Various bug fixes.
+
 ## 0.11.0
 
 - The way there walks around zones too high for you.

@@ -5,6 +5,12 @@
 local _, ns = ...
 
 ns.WHATS_NEW = {
+    { version = "0.12.0", lines = {
+        "Class training lines can be skipped.",
+        "Take Me There points the way to a trainer.",
+        "Hit Cap picks Same Level or Raid Bosses.",
+        "Enchant names show in your language.",
+    } },
     { version = "0.11.0", lines = {
         "The way there walks around zones too high for you.",
         "The way there leads a ghost back to its body.",
@@ -14,9 +20,5 @@ ns.WHATS_NEW = {
         "Biggest Upgrade First puts your best upgrade at the top.",
         "Search Again looks for upgrades once more.",
         "Dungeon Loot marks gear you already own.",
-    } },
-    { version = "0.8.0", lines = {
-        "Druids can judge gear as a Bear Tank.",
-        "The upgrade banner can be dragged and remembers its place.",
     } },
 }
