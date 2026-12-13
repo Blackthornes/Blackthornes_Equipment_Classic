@@ -23,6 +23,16 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 0.12.0
+
+- Class training lines can be skipped.
+- Take Me There points the way to a trainer.
+- Hit Cap picks Same Level or Raid Bosses.
+- Enchant names show in your language.
+
+Fixes and changes:
+- Various bug fixes.
+
 ## 0.11.0
 
 - The way there walks around zones too high for you.
