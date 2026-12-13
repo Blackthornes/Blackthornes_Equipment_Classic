@@ -344,7 +344,7 @@ function DLUI:BuildList()
 
     -- The foot: how many show, and Show the Way to the door: our marker on
     -- the map and the arrow (TomTom if picked).
-    local wayText = L["Show the Way"]
+    local wayText = L["Take Me There"]
     local way = Widgets.CreateButton(well, wayText, function()
         local dungeon = DLUI:Picked()
         if not dungeon then return end

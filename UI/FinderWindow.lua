@@ -517,7 +517,7 @@ function FinderUI:BuildRow(index)
 
     -- Show the way, on enchants still to learn: pins the trainer or vendor
     -- through Tradeskills.
-    local showWay = Widgets.CreateButton(row, L["Show the Way"], function(self)
+    local showWay = Widgets.CreateButton(row, L["Take Me There"], function(self)
         local enchant = rawget(self, "enchant")
         if not (enchant and ns.Enchants) then return end
         if not ns.Enchants:ShowTheWay(enchant.pick.recipeID) then
@@ -631,7 +631,7 @@ function FinderUI.EnchantMenu(line)
     end
     local state = line.source and line.source.state
     if (state == "learn" or state == "skill") and Enchants:CanShowTheWay(line.pick.recipeID) then
-        lines[#lines + 1] = { text = L["Show the Way"], run = function()
+        lines[#lines + 1] = { text = L["Take Me There"], run = function()
             if not Enchants:ShowTheWay(line.pick.recipeID) then
                 ns.Print(L["Couldn't find where to learn it."])
             end
