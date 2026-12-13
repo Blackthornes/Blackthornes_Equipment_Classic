@@ -163,6 +163,7 @@ local told = {}
 local butlerSkips = { ["Player-1-AAA"] = { [4] = 50 } }
 _G.BlackthornesButler = { ClassTraining = {
     KeepSkip = function(_, guid, id, at) told[#told + 1] = { guid, id, at } end,
+    KeepLineSkip = function(_, guid, id, at) told[#told + 1] = { guid, id, at } end,
     OwnSkips = function(_, guid) return butlerSkips[guid] end,
 } }
 local before = CT:Plan().cost
