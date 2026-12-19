@@ -39,6 +39,12 @@ its PR #244, 2026-10-23). This copy was made from it with its history on
 - `23f0435` The gear slot tooltip and Alt-click list follow the upgrade
   window's source filters (2026-11-02, as it is).
 
+- 2026-12-19: Veil fixes `1fb4687` and `94ac836` (the wheel part of
+  `a65cb8e` stays out); `15fb335` the one window stays shut after a close on
+  leaving a vendor (Classic SharedWindow FILE_VERSION 11, with its test).
+  Not taken: `d65d9cc`, since Classic has no switches or toggle chips and
+  its house kit chips already measure their own label.
+
 Every catch-up reads `docs/CLASSIC_DIFFERENCES.md` first, and the PR that
 brings Forever commits over updates the line above to the newest one it took.
 
