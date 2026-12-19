@@ -710,12 +710,11 @@ function Finder:GaveUp(itemID)
     return missing ~= nil and missing[itemID] == true
 end
 
---- Is the game's quest giver window (offer, progress or hand-in) open?
+--- Is the game's quest giver window (offer, progress or hand-in) or a
+--- gossip window open? The rewards a quest shows load then, so nothing
+--- else is asked of the server until it closes.
 function Finder.QuestWindowOpen()
-    local frame = _G.QuestFrame
-    if type(frame) ~= "table" then return false end
-    local ok, shown = pcall(function() return frame:IsShown() and true or false end)
-    return ok and shown or false
+    return Items.Talking()
 end
 
 --- Can this class wear the item at all? Read from the client's own item

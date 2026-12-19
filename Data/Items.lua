@@ -73,6 +73,44 @@ end
 -- What Info found, by link, once the client had the whole item.
 local infoOf = {}
 
+local TALK_FRAMES = { "QuestFrame", "GossipFrame" }
+
+--- Is the player talking to someone: a quest giver's window or a gossip
+--- window open? The game loads the rewards it shows then, on the same line
+--- to the server as this addon's item reads.
+function Items.Talking()
+    for _, name in ipairs(TALK_FRAMES) do
+        local frame = rawget(_G, name)
+        local isShown = type(frame) == "table" and frame.IsShown
+        if type(isShown) == "function" then
+            local ok, shown = pcall(isShown, frame)
+            if ok and shown then return true end
+        end
+    end
+    return false
+end
+
+--- Does the client have this item's details? Nil when it cannot say.
+function Items.Cached(link)
+    local id = type(link) == "number" and link or tonumber(type(link) == "string" and link:match("item:(%d+)") or nil)
+    if not id then return nil end
+    local C = rawget(_G, "C_Item")
+    local fn = type(C) == "table" and C.IsItemDataCachedByID
+    if type(fn) ~= "function" then return nil end
+    local ok, cached = pcall(fn, id)
+    if not ok or cached == nil then return nil end
+    return cached and true or false
+end
+
+--- Should a read of an item the client lacks wait? Reading the whole of
+--- such an item asks the server for it. While the player talks to someone
+--- that ask would queue ahead of the quest rewards the game is loading, and
+--- the quest window then showed some reward choices missing (Forever,
+--- 2026-12-14). So nothing is read that would ask, until the window closes.
+function Items.Hold(link)
+    return Items.Talking() and Items.Cached(link) == false
+end
+
 --- What kind of item a link is.
 -- @return a table { equipLoc, classID, subclassID, minLevel }, or nil when the
 --         client does not know the item yet. minLevel is nil until the item is
@@ -90,8 +128,11 @@ function Items:Info(link)
     local _, _, _, equipLoc, _, classID, subclassID =
         Call(INSTANT, link)
 
-    local name, _, _, _, minLevel, _, _, _, fullLoc, _, _, fullClass, fullSub =
-        Call(ITEM_INFO, link)
+    local name, minLevel, fullLoc, fullClass, fullSub
+    if not Items.Hold(link) then
+        name, _, _, _, minLevel, _, _, _, fullLoc, _, _, fullClass, fullSub =
+            Call(ITEM_INFO, link)
+    end
 
     equipLoc = equipLoc or fullLoc
     classID = classID or fullClass
@@ -498,6 +539,7 @@ function Items:Stats(link)
     link = self.PlainLink(link)
     if not link then return nil end
 
+    if Items.Hold(link) then return nil end
     local stats = Call(ITEM_STATS, link)
     if type(stats) ~= "table" then return nil end
     if not Items.RollID(link) then return stats end

@@ -164,6 +164,7 @@ function env.InstallClient()
     _G.GetInstanceInfo = nil
     _G.C_QuestLog = nil
     _G.QuestFrame = nil
+    _G.GossipFrame = nil
     _G.IsQuestFlaggedCompleted = nil
     _G.C_SpellBook = nil
     _G.IsPlayerSpell = nil
