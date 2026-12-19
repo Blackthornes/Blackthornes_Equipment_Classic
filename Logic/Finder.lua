@@ -710,12 +710,11 @@ function Finder:GaveUp(itemID)
     return missing ~= nil and missing[itemID] == true
 end
 
---- Is the game's quest giver window (offer, progress or hand-in) open?
+--- Is the game's quest giver window (offer, progress or hand-in) or a
+--- gossip window open? The rewards a quest shows load then, so nothing
+--- else is asked of the server until it closes.
 function Finder.QuestWindowOpen()
-    local frame = _G.QuestFrame
-    if type(frame) ~= "table" then return false end
-    local ok, shown = pcall(function() return frame:IsShown() and true or false end)
-    return ok and shown or false
+    return Items.Talking()
 end
 
 --- Can this class wear the item at all? Read from the client's own item
@@ -751,10 +750,18 @@ end
 
 --- A rolled item's link from the client ("[Chain Vest of the Monkey]"),
 --- or the plain item's when the client has none for the roll.
+--- Kept like LinkFor's, by the rolled link asked about: every scan asked
+--- again for each pick, about 600 reads (Forever, 2026-12-15).
+local rolledOf = {}
 local function RolledLink(rolled, itemID)
+    local kept = type(rolled) == "string" and rolledOf[rolled]
+    if kept then return kept end
     local _, link = Items.Call(ITEM_INFO, rolled)
     link = Items.PlainLink(link)
-    if link and link:find("|H", 1, true) then return link end
+    if link and link:find("|H", 1, true) then
+        if type(rolled) == "string" and not link:find("[]", 1, true) then rolledOf[rolled] = link end
+        return link
+    end
     return LinkFor(itemID)
 end
 

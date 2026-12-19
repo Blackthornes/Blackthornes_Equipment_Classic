@@ -1238,3 +1238,4 @@ L["When you die, the arrow points to your body."] = "Wenn du stirbst, zeigt der 
 L["Hit Cap:"] = "Trefferobergrenze:"
 L["Same Level"] = "Gleiche Stufe"
 L["Raid Bosses"] = "Schlachtzugbosse"
+L["Open or close the window"] = "Fenster öffnen oder schließen"

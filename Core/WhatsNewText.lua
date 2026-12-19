@@ -5,6 +5,9 @@
 local _, ns = ...
 
 ns.WHATS_NEW = {
+    { version = "0.13.0", lines = {
+        "A key opens or closes the Equipment window.",
+    } },
     { version = "0.12.0", lines = {
         "Class training lines can be skipped.",
         "Take Me There points the way to a trainer.",
@@ -15,10 +18,5 @@ ns.WHATS_NEW = {
         "The way there walks around zones too high for you.",
         "The way there leads a ghost back to its body.",
         "The arrow's close gem puts it away for good.",
-    } },
-    { version = "0.10.1", lines = {
-        "Biggest Upgrade First puts your best upgrade at the top.",
-        "Search Again looks for upgrades once more.",
-        "Dungeon Loot marks gear you already own.",
     } },
 }

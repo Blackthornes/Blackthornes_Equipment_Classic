@@ -1238,3 +1238,4 @@ L["When you die, the arrow points to your body."] = "你死亡后，箭头指向
 L["Hit Cap:"] = "命中上限："
 L["Same Level"] = "同等级"
 L["Raid Bosses"] = "团队首领"
+L["Open or close the window"] = "打开或关闭窗口"

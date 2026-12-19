@@ -1237,3 +1237,4 @@ L["When you die, the arrow points to your body."] = "Когда ты умира�
 L["Hit Cap:"] = "Предел меткости:"
 L["Same Level"] = "Тот же уровень"
 L["Raid Bosses"] = "Боссы рейдов"
+L["Open or close the window"] = "Открыть или закрыть окно"

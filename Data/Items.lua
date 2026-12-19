@@ -73,6 +73,44 @@ end
 -- What Info found, by link, once the client had the whole item.
 local infoOf = {}
 
+local TALK_FRAMES = { "QuestFrame", "GossipFrame" }
+
+--- Is the player talking to someone: a quest giver's window or a gossip
+--- window open? The game loads the rewards it shows then, on the same line
+--- to the server as this addon's item reads.
+function Items.Talking()
+    for _, name in ipairs(TALK_FRAMES) do
+        local frame = rawget(_G, name)
+        local isShown = type(frame) == "table" and frame.IsShown
+        if type(isShown) == "function" then
+            local ok, shown = pcall(isShown, frame)
+            if ok and shown then return true end
+        end
+    end
+    return false
+end
+
+--- Does the client have this item's details? Nil when it cannot say.
+function Items.Cached(link)
+    local id = type(link) == "number" and link or tonumber(type(link) == "string" and link:match("item:(%d+)") or nil)
+    if not id then return nil end
+    local C = rawget(_G, "C_Item")
+    local fn = type(C) == "table" and C.IsItemDataCachedByID
+    if type(fn) ~= "function" then return nil end
+    local ok, cached = pcall(fn, id)
+    if not ok or cached == nil then return nil end
+    return cached and true or false
+end
+
+--- Should a read of an item the client lacks wait? Reading the whole of
+--- such an item asks the server for it. While the player talks to someone
+--- that ask would queue ahead of the quest rewards the game is loading, and
+--- the quest window then showed some reward choices missing (Forever,
+--- 2026-12-14). So nothing is read that would ask, until the window closes.
+function Items.Hold(link)
+    return Items.Talking() and Items.Cached(link) == false
+end
+
 --- What kind of item a link is.
 -- @return a table { equipLoc, classID, subclassID, minLevel }, or nil when the
 --         client does not know the item yet. minLevel is nil until the item is
@@ -90,8 +128,11 @@ function Items:Info(link)
     local _, _, _, equipLoc, _, classID, subclassID =
         Call(INSTANT, link)
 
-    local name, _, _, _, minLevel, _, _, _, fullLoc, _, _, fullClass, fullSub =
-        Call(ITEM_INFO, link)
+    local name, minLevel, fullLoc, fullClass, fullSub
+    if not Items.Hold(link) then
+        name, _, _, _, minLevel, _, _, _, fullLoc, _, _, fullClass, fullSub =
+            Call(ITEM_INFO, link)
+    end
 
     equipLoc = equipLoc or fullLoc
     classID = classID or fullClass
@@ -128,12 +169,76 @@ Items.SCHOOLS = SCHOOLS
 local schoolCache = {}
 local NO_SCHOOLS = {}
 
+-- The same Equip: line on clients in other languages ("Anlegen: Erhöht
+-- durch Frostzauber und Frosteffekte zugefügten Schaden um bis zu 10."),
+-- read by its words, not one exact sentence: each school's own word in
+-- it, words every such line has, and words only a healing line has. Only
+-- an English pattern was read before, so on every other client this gear
+-- counted nothing for its school (bug pass, 2026-12-14). In lower case.
+Items.SCHOOL_WORDS = {
+    deDE = { needs = { "zauber", "schaden" }, never = { "heilung" },
+        schools = { frost = "frost", feuer = "fire", natur = "nature", schatten = "shadow",
+            arkan = "arcane", heilig = "holy" } },
+    frFR = { needs = { "sorts", "dégâts" }, never = { "soins" },
+        schools = { givre = "frost", feu = "fire", nature = "nature", ombre = "shadow",
+            arcane = "arcane", ["sacré"] = "holy" } },
+    esES = { needs = { "hechizos", "daño" }, never = { "sanación", "curación" },
+        schools = { escarcha = "frost", fuego = "fire", naturaleza = "nature", sombra = "shadow",
+            arcano = "arcane", sagrado = "holy" } },
+    ruRU = { needs = { "заклинани", "урон" }, never = { "исцелени", "лечени" },
+        schools = { ["льд"] = "frost", ["огн"] = "fire", ["природ"] = "nature", ["тьм"] = "shadow",
+            ["темн"] = "shadow", ["тайн"] = "arcane", ["свет"] = "holy" } },
+    zhCN = { needs = { "法术", "伤害" }, never = { "治疗" },
+        schools = { ["冰霜"] = "frost", ["火焰"] = "fire", ["自然"] = "nature", ["暗影"] = "shadow",
+            ["奥术"] = "arcane", ["神圣"] = "holy" } },
+}
+Items.SCHOOL_WORDS.esMX = Items.SCHOOL_WORDS.esES
+
+--- The client's language, or nil when it won't say.
+local function Language()
+    local ok, locale = pcall(function() return GetLocale() .. "" end)
+    return ok and locale or nil
+end
+
+--- The client's own word for an Equip: line ("Anlegen:"), or nil.
+local function EquipWord()
+    local ok, word = pcall(function() return _G.ITEM_SPELL_TRIGGER_ONEQUIP .. "" end)
+    return ok and word ~= "" and word or nil
+end
+
+--- A school damage line in the client's language, read by its words.
+local function SchoolLineByWords(text, words)
+    local equip = EquipWord()
+    if equip and text:sub(1, #equip) ~= equip then return nil end
+    if text:find("%", 1, true) then return nil end
+    local lower = text:lower()
+    for _, word in ipairs(words.needs) do
+        if not lower:find(word, 1, true) then return nil end
+    end
+    for _, word in ipairs(words.never) do
+        if lower:find(word, 1, true) then return nil end
+    end
+    local school
+    for word, name in pairs(words.schools) do
+        if lower:find(word, 1, true) then
+            if school and school ~= name then return nil end
+            school = name
+        end
+    end
+    local amount
+    for number in text:gmatch("%d+") do amount = number end
+    if school and amount then return SCHOOLS[school], tonumber(amount) end
+    return nil
+end
+
 --- The school a line names and by how much, or nil for any other line.
 function Items.SchoolLine(text)
     if type(text) ~= "string" then return nil end
     local school, amount = text:match("[Ii]ncreases damage done by (%a+) spells and effects by up to (%d+)")
     local stat = school and SCHOOLS[school:lower()]
     if stat then return stat, tonumber(amount) end
+    local words = Items.SCHOOL_WORDS[Language() or ""]
+    if words then return SchoolLineByWords(text, words) end
     return nil
 end
 
@@ -434,6 +539,7 @@ function Items:Stats(link)
     link = self.PlainLink(link)
     if not link then return nil end
 
+    if Items.Hold(link) then return nil end
     local stats = Call(ITEM_STATS, link)
     if type(stats) ~= "table" then return nil end
     if not Items.RollID(link) then return stats end

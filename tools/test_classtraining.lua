@@ -192,6 +192,43 @@ nova = RowFor("Frost Nova (Rank 1)")
 nova:GetScript("OnClick")(nova, "RightButton")
 suite.check("a right-click brings it back", not CT:IsSkipped(3) and #CT:Plan().ready == 2)
 suite.check("Butler's copy hears that too", told[2] and told[2][3] < 0)
+-- A trainer that asks a higher level than the shipped list (a level 40
+-- druid was told to train a rank the trainer teaches at 50): the
+-- trainer's level wins, is kept, and the spell waits.
+do
+    local savedLevel, savedKnown, savedSkipped = _G.UnitLevel, _G.IsPlayerSpell, CT:Data().skipped
+    local savedInfo, savedCount = _G.GetTrainerServiceInfo, _G.GetNumTrainerServices
+    local savedCost, savedReq = _G.GetTrainerServiceCost, _G.GetTrainerServiceLevelReq
+    local level = 12
+    _G.UnitLevel = function() return level end
+    _G.IsPlayerSpell = function(id) return id == 1 or id == 2 end
+    CT:Data().skipped, CT:Data().levels, CT:Data().notTaught = {}, nil, {}
+    CT:Changed()
+    local function ReadyIds()
+        local out = {}
+        for _, spell in ipairs(CT:Plan().ready) do out[#out + 1] = spell.id end
+        return "," .. table.concat(out, ",") .. ","
+    end
+    suite.check("the shipped level offers Frost Nova at 12", ReadyIds():find(",3,", 1, true) ~= nil, ReadyIds())
+    _G.GetNumTrainerServices = function() return 1 end
+    _G.GetTrainerServiceInfo = function() return "Frost Nova", "", "unavailable" end
+    _G.GetTrainerServiceCost = function() return 300 end
+    _G.GetTrainerServiceLevelReq = function() return 20 end
+    CT.trainerOpen, CT.atClassTrainer = true, true
+    CT:ReadTrainer()
+    suite.check("the trainer's higher level is kept", CT:Data().levels and CT:Data().levels[3] == 20)
+    CT:Changed()
+    suite.check("the spell is not ready below that level", ReadyIds():find(",3,", 1, true) == nil, ReadyIds())
+    level = 20
+    CT:Changed()
+    suite.check("and is ready at 20", ReadyIds():find(",3,", 1, true) ~= nil, ReadyIds())
+    CT:Data().levels, CT:Data().notTaught, CT:Data().skipped = nil, {}, savedSkipped
+    _G.UnitLevel, _G.IsPlayerSpell = savedLevel, savedKnown
+    _G.GetTrainerServiceInfo, _G.GetNumTrainerServices = savedInfo, savedCount
+    _G.GetTrainerServiceCost, _G.GetTrainerServiceLevelReq = savedCost, savedReq
+    CT:Changed()
+end
+
 _G.BlackthornesButler = nil
 CT.trainerOpen, CT.atClassTrainer = false, false
 

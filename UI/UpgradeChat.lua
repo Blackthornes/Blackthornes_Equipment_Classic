@@ -166,7 +166,7 @@ end
 --- the game would refuse, but the two things to do about it. Kept, so that
 --- learning the skill brings the usual banner (SkillsChanged).
 function UpgradeChat:Untrained(link, result)
-    local skill = result.skill
+    local skill = Compare.SkillShown(result.skill)
     ns.Print(L.Format("upgrade in your bags once you train %s: %s |c%s%s|r",
         skill, link, ns.COLORS.upgrade, Compare:HowMuch(result)))
     self.untrained = self.untrained or {}

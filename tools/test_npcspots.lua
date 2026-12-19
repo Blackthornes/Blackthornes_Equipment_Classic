@@ -180,4 +180,36 @@ held = 5000
 buy = BuyStep()
 suite.check("with the money, no warning", not buy.short and buy.note == nil, buy.note)
 
+--------------------------------------------------------------------------------
+-- Selling a bag of junk: one read of the vendor's list per burst
+--------------------------------------------------------------------------------
+
+-- The game says MERCHANT_UPDATE for each item sold, and each read the whole
+-- list twice (up to 200 slots each): thousands of reads while Butler sold a
+-- bag of junk (2026-12-15). The reads now wait for the burst to settle.
+local waiting = {}
+_G.C_Timer.After = function(_, fn) waiting[#waiting + 1] = fn end
+local reads = 0
+_G.GetMerchantNumItems = function() reads = reads + 1 return 0 end
+Spots:OnEnable()
+for _ = 1, 12 do ns.eventFrame:GetScript("OnEvent")(ns.eventFrame, "MERCHANT_UPDATE") end
+suite.check("twelve sales read nothing yet", reads == 0, reads)
+local timers = #waiting
+for _, fn in ipairs(waiting) do fn() end
+waiting = {}
+suite.check("and once settled the list is read once for stock and once for prices",
+    reads == 2 and timers == 1, reads .. " reads, " .. timers .. " timers")
+reads = 0
+ns.eventFrame:GetScript("OnEvent")(ns.eventFrame, "MERCHANT_UPDATE")
+for _, fn in ipairs(waiting) do fn() end
+waiting = {}
+suite.check("a later sale reads it again", reads == 2, reads)
+reads = 0
+ns.eventFrame:GetScript("OnEvent")(ns.eventFrame, "MERCHANT_UPDATE")
+ns.eventFrame:GetScript("OnEvent")(ns.eventFrame, "MERCHANT_CLOSED")
+for _, fn in ipairs(waiting) do fn() end
+waiting = {}
+suite.check("a window closed before it settles reads nothing", reads == 0, reads)
+_G.C_Timer.After = function(_, fn) fn() end
+
 suite.done()
