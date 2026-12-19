@@ -44,6 +44,32 @@ its PR #244, 2026-10-23). This copy was made from it with its history on
   leaving a vendor (Classic SharedWindow FILE_VERSION 11, with its test).
   Not taken: `d65d9cc`, since Classic has no switches or toggle chips and
   its house kit chips already measure their own label.
+  Also taken the same day, by hand onto Classic's code: `6074cae`,
+  `410a177`, `2d08a56` and `f535124` (school damage lines read in every
+  language the addon speaks, weapon skills named in the player's words,
+  with the language guard test); `9596548` (item reads that ask the server
+  wait while a quest or gossip window is open); the rolled link cache of
+  `0538c3f` (Era keeps no stats cache, so a level-up drops nothing else);
+  `861d9d3` (the vendor list read once a burst settles); `37c6f5b` (the
+  upgrade quest is picked again after the stat weights change; the Stat
+  Weights page part is left out, since Classic's weights window already
+  opens on the spec in use); `da15ad8` (bank gear kept when the bank shuts
+  before its first read, in `Logic/Alts.lua` with a check in
+  `tools/test_alts.lua`); `ddf9fcc` (off-hand weapons at half damage for
+  alts and weapon pairs); `5bd221f` (Put It On picks the piece up and
+  equips it from the cursor, so the bind box stays; the Switch Gear and
+  Put Them On parts are left out, Classic has neither); `95c8c21` (class
+  training: the trainer's own level wins and is kept, the shared
+  `Logic/ClassTraining.lua` changed only by Forever's diff); `c5827da` and
+  `3bfa9d1` (a key to open or close the window, in the addon's own Key
+  Bindings section, as Pets and Farmer Classic have it).
+  Not taken: the quest side parts of `6074cae` (they lean on shipped
+  Forever quest data, which Era leaves out) and its Off Spec, tracking and
+  bag icon parts; `2608fd5` (places kept between scans builds on the
+  finder's list of gear with no source, which Classic lacks); `aab3e19`
+  (Classic has no quest greeting check); `4ef7700` (Forever's hit cap
+  numbers); `92d9975` (the slim strip). The line above stays where it is,
+  since `2608fd5` is not in.
 
 Every catch-up reads `docs/CLASSIC_DIFFERENCES.md` first, and the PR that
 brings Forever commits over updates the line above to the newest one it took.

@@ -213,3 +213,16 @@ shares.
 "Hit Cap:" on the Gear page (per character, `hitCap`, nil for Same Level)
 uses Era's numbers: 5% weapons and 3% spells against your level, 9% and
 16% against raid bosses. Forever uses its own.
+
+## Fixes taken from Forever on 2026-12-19
+
+- A level-up drops nothing but the rolled link kept for each pick: Era
+  keeps no item stats cache, so Forever's `0538c3f` stats part is not
+  needed.
+- The upgrade quest picks again after the stat weights change, but
+  Classic's Stat Weights window already opens on the spec in use, so
+  Forever's Stat Weights page part of `37c6f5b` is left out.
+- Put It On equips from the cursor (`Wear.Equip`); Classic has no Switch
+  Gear or Put Them On, which Forever's `5bd221f` also moved over.
+- The bank gear read waits for the bank to stay open (`Alts.bankShown`);
+  Classic reads the bank only for the note, with no Off Spec outfit.
