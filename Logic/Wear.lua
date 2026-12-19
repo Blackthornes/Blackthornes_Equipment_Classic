@@ -3,8 +3,10 @@
 -- do the work for the player). The upgrade banner's Put it on button and a
 -- click on the gear window's BEST IN BAGS column come here.
 --
--- Equipping is the game's own EquipItemByName, which addons may call out
--- of combat; in combat nothing is tried and the player is told. The slot
+-- Equipping is done the way a drag from the bags does it: the piece is
+-- picked up and put on from the cursor (Wear.Equip), out of combat only;
+-- in combat nothing is tried and the player is told. EquipItemByName is the
+-- fallback. The slot
 -- comes from Compare:JudgeCarried (a ring or trinket goes over the weaker
 -- of the pair), and the item must still be in the bags. Gear that binds
 -- when worn still shows the game's own "this will bind" box, so nothing is
@@ -49,6 +51,37 @@ function Wear.Find(link)
     if sameItem then return sameItem[1], sameItem[2] end
 end
 
+--- Put `link` on in `slot` (nil: the game picks), out of combat. The piece
+--- is picked up and put on from the cursor, like a drag. The game closes
+--- its "this will bind" box when the cursor changes shape (a hover over an
+--- NPC) while the cursor holds nothing, so a piece put on by name lost its
+--- box; held on the cursor, the box stays. With something already held, or
+--- a game without these calls, it goes on by name. True when the game took
+--- the call.
+function Wear.Equip(link, slot)
+    local pickup = Global("C_Container.PickupContainerItem") or Global("PickupContainerItem")
+    local fromCursor
+    if slot then fromCursor = Global("EquipCursorItem") else fromCursor = Global("AutoEquipCursorItem") end
+    local holds = Global("CursorHasItem")
+    local bag, bagSlot = Wear.Find(link)
+    if pickup and fromCursor and holds and bag then
+        local read, held = pcall(holds)
+        if read and not held then
+            pcall(pickup, bag, bagSlot)
+            local readAgain, nowHeld = pcall(holds)
+            if readAgain and nowHeld then
+                if pcall(fromCursor, slot) then return true end
+                local clear = Global("ClearCursor")
+                if clear then pcall(clear) end
+                return false
+            end
+        end
+    end
+    local equip = Global("C_Item.EquipItemByName") or Global("EquipItemByName")
+    if not equip then return false end
+    return (pcall(equip, Items.PlainLink(link), slot))
+end
+
 -- Said on its own, as a whole sentence, when the game won't let an addon
 -- put gear on.
 Wear.NO_EQUIP = L["Couldn't put it on. Try it from your bags."]
@@ -80,8 +113,7 @@ function Wear:PutOn(link)
         end
         return false, why
     end
-    local equip = Global("C_Item.EquipItemByName") or Global("EquipItemByName")
-    local ok = pcall(equip, Items.PlainLink(link), result and result.slot or nil)
+    local ok = Wear.Equip(link, result and result.slot or nil)
     if not ok then
         ns.Print(L["the game didn't put that on."])
         return false, "refused"
@@ -212,8 +244,7 @@ function Wear:Next()
         return self:Next()
     end
 
-    local equip = Global("C_Item.EquipItemByName") or Global("EquipItemByName")
-    local ok = pcall(equip, Items.PlainLink(link), result and result.slot or nil)
+    local ok = Wear.Equip(link, result and result.slot or nil)
     self.busy = true
     local function Check()
         Wear.busy = false
