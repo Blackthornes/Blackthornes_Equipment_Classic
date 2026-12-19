@@ -1195,6 +1195,17 @@ Keep these names and fields stable (they are the shared
 `Logic/ClassTraining.lua`'s, so Butler's too); if one has to change,
 change Farmer's XP bar in the same breath.
 
+## The window key
+
+From Forever's `c5827da` and `3bfa9d1` (2026-12-19): "Open or close the
+window" in the addon's own section of the game's Key Bindings page
+(`Bindings.xml`, category `BINDING_CATEGORY_BLACKTHORNESEQUIPMENT`, titled
+"Blackthornes Equipment"; never a `header=` line, which the page draws as a
+blank row). No key is set. It runs `UI:Toggle`, as `/beq` on its own does.
+Pets and Farmer Classic use the same form. Tested in
+`tools/test_windowkey.lua` and `tools/test_keysections.lua`. Not yet seen in
+game.
+
 ## Put it on, and Take the reward
 
 The owner's goal (2026-10-11): the addons should do the work for the
