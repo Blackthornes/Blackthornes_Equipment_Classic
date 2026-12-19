@@ -320,6 +320,12 @@ function Compare:Against(link, equipLoc, weights, shieldTank, only)
             -- damage, so the held item has that half to beat as well.
             if slot == 17 and heldInOffHand then
                 score = score + self:OffHandCut(link, weights)
+            elseif slot == 17 and OFF_HAND_WEAPONS[equipLoc] then
+                -- Weapon for weapon in the off hand: both deal half their
+                -- damage there. At full damage a weapon that hits harder
+                -- but has fewer stats read as an upgrade, and the pair was
+                -- worse once it went on.
+                score = score - self:OffHandCut(worn, weights) + self:OffHandCut(link, weights)
             end
         end
         if not weakest or score < weakest then
