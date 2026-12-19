@@ -524,8 +524,15 @@ function Alts:OnEnable()
     -- gear a moment after the bank opens (its slots come in after the event).
     ns.RegisterEvent(self, "PLAYER_LOGOUT", function() pcall(Alts.Record, Alts) end)
     ns.RegisterEvent(self, "BANKFRAME_OPENED", function()
-        C_Timer.After(0.5, function() pcall(Alts.ReadBank, Alts) end)
+        Alts.bankShown = true
+        C_Timer.After(0.5, function()
+            -- Shut again before this read: the game gives no bank slots
+            -- now, and reading them wiped the bank gear kept on the note.
+            if not Alts.bankShown then return end
+            pcall(Alts.ReadBank, Alts)
+        end)
     end)
+    ns.RegisterEvent(self, "BANKFRAME_CLOSED", function() Alts.bankShown = false end)
 end
 
 -- /beq skip [on|off|list]: the character playing, or who is skipped.

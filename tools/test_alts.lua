@@ -288,4 +288,23 @@ ns.db.altTooltipLine = false
 suite.check("the setting turns it off", Tooltip:AltLine("item:4", result) == nil)
 ns.db.altTooltipLine = nil
 
+-- The bank opened and shut again before its first read: the late read
+-- found no bank slots and wiped the gear kept on the note.
+do
+    local function Fire(event, ...)
+        ns.eventFrame:GetScript("OnEvent")(ns.eventFrame, event, ...)
+    end
+    local note = ns.db.characterGear["Player-1"]
+    note.bank = { { link = "item:6", bound = true } }
+    local waiting, after = {}, _G.C_Timer.After
+    _G.C_Timer.After = function(_, fn) waiting[#waiting + 1] = fn end
+    Fire("BANKFRAME_OPENED")
+    Fire("BANKFRAME_CLOSED")
+    for _, fn in ipairs(waiting) do fn() end
+    _G.C_Timer.After = after
+    note = ns.db.characterGear["Player-1"]
+    suite.check("a bank shut within half a second keeps the note",
+        note.bank and note.bank[1] and note.bank[1].link == "item:6")
+end
+
 suite.done()
