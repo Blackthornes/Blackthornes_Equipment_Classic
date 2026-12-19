@@ -393,6 +393,28 @@ function NPCSpots:VendorCount()
     return n
 end
 
+-- How long a burst of MERCHANT_UPDATE is let settle, in seconds.
+NPCSpots.UPDATE_WAIT = 0.3
+
+--- Read the open merchant's list once a burst of updates settles.
+function NPCSpots:UpdateSoon()
+    if self.updateWaiting then return end
+    local timer = rawget(_G, "C_Timer")
+    if not (type(timer) == "table" and type(timer.After) == "function") then
+        self:LearnStock()
+        self:LearnPrices()
+        return
+    end
+    self.updateWaiting = true
+    local round = self.waitRound or 0
+    timer.After(self.UPDATE_WAIT, function()
+        NPCSpots.updateWaiting = nil
+        if (NPCSpots.waitRound or 0) ~= round then return end
+        pcall(NPCSpots.LearnStock, NPCSpots)
+        pcall(NPCSpots.LearnPrices, NPCSpots)
+    end)
+end
+
 function NPCSpots:OnEnable()
     pcall(self.LayAllVendors, self)
     ns.RegisterEvent(self, "MERCHANT_SHOW", function()
@@ -400,10 +422,11 @@ function NPCSpots:OnEnable()
         NPCSpots:LearnStock()
         NPCSpots:LearnPrices()
     end)
-    -- Item details can arrive after the window opens.
-    ns.RegisterEvent(self, "MERCHANT_UPDATE", function()
-        NPCSpots:LearnStock()
-        NPCSpots:LearnPrices()
-    end)
+    -- Item details can arrive after the window opens. The game also says
+    -- MERCHANT_UPDATE for every item sold, so a bag of junk sold read the
+    -- whole list thousands of times (Forever, 2026-12-15): it is read once
+    -- the burst settles, and not at all once the window closed.
+    ns.RegisterEvent(self, "MERCHANT_UPDATE", function() NPCSpots:UpdateSoon() end)
+    ns.RegisterEvent(self, "MERCHANT_CLOSED", function() NPCSpots.waitRound = (NPCSpots.waitRound or 0) + 1 end)
     ns.RegisterEvent(self, "TRAINER_SHOW", function() NPCSpots:Learn("npc") end)
 end
