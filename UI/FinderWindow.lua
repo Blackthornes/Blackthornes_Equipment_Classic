@@ -2112,7 +2112,8 @@ function FinderUI:FillOwnedRow(row, owned)
     row.item:SetText(ns.Items.ShowLink(owned.link))
     local result = owned.result or {}
     local gain = Gain(result)
-    if result.skill then gain = L.Format("Train: %s", gain) end
+    local untrained = result.skill ~= nil
+    if untrained then gain = L.Format("Train: %s", gain) end
     row.gain:SetWidth(GAIN_WIDTH)
     row.gain:SetText(gain)
     row.edgeKey = "good"

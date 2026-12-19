@@ -64,7 +64,7 @@ function Wear:Can(link)
     if not (ok and ns.Compare.WearableUpgrade(result)) then
         return false, L["it's not an upgrade you can wear now"]
     end
-    if result.skill then return false, L.Format("train %s first", result.skill) end
+    if result.skill then return false, L.Format("train %s first", ns.Compare.SkillShown(result.skill)) end
     return true, nil, result
 end
 

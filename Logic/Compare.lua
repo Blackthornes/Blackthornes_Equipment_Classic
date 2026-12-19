@@ -819,6 +819,13 @@ local CLASS_NAMES = {
     DRUID = L["Druids"],
 }
 
+--- A weapon skill's name as the player's client says it (result.skill and
+--- result.ignoredSkill keep the data's English name as the key).
+function Compare.SkillShown(name)
+    local skills = ns.WeaponSkills
+    return skills and skills.Shown and skills.Shown(name) or name
+end
+
 --- The line a tooltip shows for a verdict, and the colour to show it in, or
 --- nil when there is nothing worth saying (the item is the one worn).
 function Compare:Describe(result)
@@ -830,7 +837,7 @@ function Compare:Describe(result)
     if verdict == "cantuse" and (result.lighterArmor or result.laterArmor or result.tankTwoHand) then
         return nil
     elseif verdict == "cantuse" and result.ignoredSkill then
-        return L.Format("Ignored until you train %s", result.ignoredSkill), "muted"
+        return L.Format("Ignored until you train %s", Compare.SkillShown(result.ignoredSkill)), "muted"
     elseif verdict == "cantuse" then
         return L.Format("%s can't use this", CLASS_NAMES[result.className] or L["Your class"]), "muted"
     elseif verdict == "equipped" or verdict == "skipped" then
@@ -841,7 +848,8 @@ function Compare:Describe(result)
             return L.Format("Upgrade for %s at level %d: %s", spec, result.level, how), "warn"
         end
         if result.train or result.skill then
-            return L.Format("Upgrade for %s once you train %s: %s", spec, result.train or result.skill, how), "warn"
+            return L.Format("Upgrade for %s once you train %s: %s", spec,
+                result.train or Compare.SkillShown(result.skill), how), "warn"
         end
         return L.Format("Upgrade for %s: %s", spec, how), "upgrade"
     elseif verdict == "downgrade" then

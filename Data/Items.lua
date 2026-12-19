@@ -128,12 +128,76 @@ Items.SCHOOLS = SCHOOLS
 local schoolCache = {}
 local NO_SCHOOLS = {}
 
+-- The same Equip: line on clients in other languages ("Anlegen: Erhöht
+-- durch Frostzauber und Frosteffekte zugefügten Schaden um bis zu 10."),
+-- read by its words, not one exact sentence: each school's own word in
+-- it, words every such line has, and words only a healing line has. Only
+-- an English pattern was read before, so on every other client this gear
+-- counted nothing for its school (bug pass, 2026-12-14). In lower case.
+Items.SCHOOL_WORDS = {
+    deDE = { needs = { "zauber", "schaden" }, never = { "heilung" },
+        schools = { frost = "frost", feuer = "fire", natur = "nature", schatten = "shadow",
+            arkan = "arcane", heilig = "holy" } },
+    frFR = { needs = { "sorts", "dégâts" }, never = { "soins" },
+        schools = { givre = "frost", feu = "fire", nature = "nature", ombre = "shadow",
+            arcane = "arcane", ["sacré"] = "holy" } },
+    esES = { needs = { "hechizos", "daño" }, never = { "sanación", "curación" },
+        schools = { escarcha = "frost", fuego = "fire", naturaleza = "nature", sombra = "shadow",
+            arcano = "arcane", sagrado = "holy" } },
+    ruRU = { needs = { "заклинани", "урон" }, never = { "исцелени", "лечени" },
+        schools = { ["льд"] = "frost", ["огн"] = "fire", ["природ"] = "nature", ["тьм"] = "shadow",
+            ["темн"] = "shadow", ["тайн"] = "arcane", ["свет"] = "holy" } },
+    zhCN = { needs = { "法术", "伤害" }, never = { "治疗" },
+        schools = { ["冰霜"] = "frost", ["火焰"] = "fire", ["自然"] = "nature", ["暗影"] = "shadow",
+            ["奥术"] = "arcane", ["神圣"] = "holy" } },
+}
+Items.SCHOOL_WORDS.esMX = Items.SCHOOL_WORDS.esES
+
+--- The client's language, or nil when it won't say.
+local function Language()
+    local ok, locale = pcall(function() return GetLocale() .. "" end)
+    return ok and locale or nil
+end
+
+--- The client's own word for an Equip: line ("Anlegen:"), or nil.
+local function EquipWord()
+    local ok, word = pcall(function() return _G.ITEM_SPELL_TRIGGER_ONEQUIP .. "" end)
+    return ok and word ~= "" and word or nil
+end
+
+--- A school damage line in the client's language, read by its words.
+local function SchoolLineByWords(text, words)
+    local equip = EquipWord()
+    if equip and text:sub(1, #equip) ~= equip then return nil end
+    if text:find("%", 1, true) then return nil end
+    local lower = text:lower()
+    for _, word in ipairs(words.needs) do
+        if not lower:find(word, 1, true) then return nil end
+    end
+    for _, word in ipairs(words.never) do
+        if lower:find(word, 1, true) then return nil end
+    end
+    local school
+    for word, name in pairs(words.schools) do
+        if lower:find(word, 1, true) then
+            if school and school ~= name then return nil end
+            school = name
+        end
+    end
+    local amount
+    for number in text:gmatch("%d+") do amount = number end
+    if school and amount then return SCHOOLS[school], tonumber(amount) end
+    return nil
+end
+
 --- The school a line names and by how much, or nil for any other line.
 function Items.SchoolLine(text)
     if type(text) ~= "string" then return nil end
     local school, amount = text:match("[Ii]ncreases damage done by (%a+) spells and effects by up to (%d+)")
     local stat = school and SCHOOLS[school:lower()]
     if stat then return stat, tonumber(amount) end
+    local words = Items.SCHOOL_WORDS[Language() or ""]
+    if words then return SchoolLineByWords(text, words) end
     return nil
 end
 
