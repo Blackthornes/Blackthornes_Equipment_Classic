@@ -263,7 +263,7 @@ local function Capped(self, weights, score, hit, hitValue, against, wornHit, wor
     local lose = self:HitCapFor(weights, wornHit)
     if not lose then return score, against, false end
     local off, wornOff = lose(hit, hitValue), lose(wornHit, wornValue)
-    return score - off, math.max(0, (against or 0) - wornOff), off > 0 or wornOff > 0
+    return score - off, math.max(0, (against or 0) - wornOff), off > 0 or wornOff > 0, off - wornOff
 end
 Compare.Capped = Capped
 

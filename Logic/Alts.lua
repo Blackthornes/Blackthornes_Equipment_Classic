@@ -251,8 +251,8 @@ function Alts.GearIn(bags, unboundOnly)
             if link and not seen[link] then
                 local info = Items:Info(link)
                 if info and Compare.SLOTS[info.equipLoc] then
-                    seen[link] = true
                     local bound = Items:SlotBound(bag, slot)
+                    seen[link] = not (unboundOnly and bound) or nil
                     if unboundOnly then
                         if not bound then list[#list + 1] = link end
                     else
