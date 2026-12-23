@@ -7,13 +7,19 @@
 -- and where, and the gear it rewards are kept, account wide, in
 -- `BlackthornesEquipmentDB.learnedQuests[questID]` (never rename it):
 --
---   { title =, level =, min =, giver =, zone =, x =, y =, side =,
+--   { title =, level =, min =, giver =, npc =, zone =, x =, y =, side =,
 --     rewards = { { itemID, req, ilvl, given }, ... },
 --     items = { { itemID, count, given }, ... }, money =, xp =, at = }
 --
 -- `side` is who was offered it: "A" (Alliance), "H" (Horde) or "AH" once
 -- both have been. A quest seen by one side only is offered to that side
 -- only; an older record without it is offered to both.
+--
+-- `npc` is true when the game said the giver is no player: a quest started
+-- from an item names the player as its giver, and one shared in a group the
+-- player who shared it. Such a name and its spot are never kept. A record
+-- from before 2026-12-23 has no `npc`, so its giver may be a player: it is
+-- not sent (Logic/Contribute.lua) and not trusted by the tools.
 --
 -- `given` is true for a reward handed over outright, false for one of the
 -- choices. Gear goes in `rewards`, and only when it says something new: a
@@ -302,6 +308,28 @@ local function NoteMoneyAndXP(rec, money, xp)
     if xp and xp > 0 then rec.xp = math.floor(xp) end
 end
 
+--- Is `name`, who offers the open quest, surely no player? The game must
+--- say so (an NPC's or object's ID, or that the unit is no player), and
+--- nothing may point at a player or an item.
+function QuestLearn.GiverIsNPC(name)
+    if not name then return false end
+    local comm = ns.Comm
+    if name == Plain(Read(_G.UnitName, "player")) or name == Plain(Read(comm and comm.PlayerName)) then
+        return false
+    end
+    -- Compared in a pcall: inside a dungeon the answer can be a secret value.
+    local ok, isPlayer = pcall(function()
+        local value = _G.UnitIsPlayer("npc")
+        if value then return true end
+        if value == false then return false end
+    end)
+    if ok and isPlayer then return false end
+    local guid = Plain(Read(_G.UnitGUID, "npc"))
+    local kind = guid and guid:match("^(%a+)%-")
+    if kind then return kind == "Creature" or kind == "Vehicle" or kind == "GameObject" end
+    return ok and isPlayer == false
+end
+
 --- What the open quest window says, without keeping it: the quest's ID,
 --- title, and the gear it rewards. Nil when the quest cannot be told.
 function QuestLearn:Read(offer)
@@ -332,9 +360,9 @@ function QuestLearn:Read(offer)
     if offer then
         -- The one who offers it stands in front of the player.
         local name = Plain(Read(_G.UnitName, "npc"))
-        if name and ns.NPCSpots then
+        if ns.NPCSpots and QuestLearn.GiverIsNPC(name) then
             local zone, x, y = ns.NPCSpots:Here()
-            if zone then rec.giver, rec.zone, rec.x, rec.y = name, zone, x, y end
+            if zone then rec.giver, rec.npc, rec.zone, rec.x, rec.y = name, true, zone, x, y end
         end
     end
     return questID, rec
@@ -398,7 +426,7 @@ function QuestLearn:Learn(questID, seen)
     local side = seen.side
     if rec then side = rec.side and QuestLearn.JoinSides(rec.side, seen.side) end
     local extras = not classic and QuestLearn.AddsExtras(rec, seen)
-    if known and known.learned and rec and #fresh == 0 and not (seen.giver and not rec.giver)
+    if known and known.learned and rec and #fresh == 0 and not (seen.giver and not rec.npc)
         and side == rec.side and not extras then return false end
 
     if not rec then
@@ -410,7 +438,10 @@ function QuestLearn:Learn(questID, seen)
     -- Offered to the player at this level, so it opens at or below it.
     local at = seen.playerLevel
     if at and (not rec.min or at < rec.min) then rec.min = at end
-    if seen.giver and not rec.giver then rec.giver, rec.zone, rec.x, rec.y = seen.giver, seen.zone, seen.x, seen.y end
+    -- An NPC takes the place of a giver kept before players were told apart.
+    if seen.giver and not rec.npc then
+        rec.giver, rec.npc, rec.zone, rec.x, rec.y = seen.giver, true, seen.zone, seen.x, seen.y
+    end
     if not classic then QuestLearn.KeepExtras(rec, seen) end
     for _, reward in ipairs(fresh) do
         local match

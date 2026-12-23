@@ -12,7 +12,7 @@
 -- `BlackthornesEquipmentDB.learnedDungeonQuests[questID]` (never rename
 -- it):
 --
---   { dungeon =, title =, level =, min =, side =, giver =, zone =, x =, y =,
+--   { dungeon =, title =, level =, min =, side =, giver =, npc =, zone =, x =, y =,
 --     reward =, at = }
 --
 -- `dungeon` is a Sources.DUNGEONS or FOREVER_DUNGEON_PLACES key (the map
@@ -424,6 +424,8 @@ function DQ:Learn(questID, dungeon, line)
     if store[questID] then return false end
     -- What the quest learner knows of it: its giver, level and rewards.
     local known = type(ns.db.learnedQuests) == "table" and ns.db.learnedQuests[questID] or {}
+    -- Only a giver the game said is no player: never a player's name or spot.
+    local met = known.npc == true and known or {}
     local reward = 0
     if type(known.rewards) == "table" and type(known.rewards[1]) == "table" then
         reward = Number(known.rewards[1][1]) or 0
@@ -434,8 +436,8 @@ function DQ:Learn(questID, dungeon, line)
         level = Number(line.level) or Number(known.level) or 0,
         min = Number(known.min),
         side = known.side or (faction == "Alliance" and "A" or faction == "Horde" and "H" or nil),
-        giver = Plain(known.giver), zone = Plain(known.zone),
-        x = Number(known.x), y = Number(known.y), reward = reward, at = Read(_G.time),
+        giver = Plain(met.giver), npc = met.npc, zone = Plain(met.zone),
+        x = Number(met.x), y = Number(met.y), reward = reward, at = Read(_G.time),
     }
     self.version = (self.version or 0) + 1
     return true

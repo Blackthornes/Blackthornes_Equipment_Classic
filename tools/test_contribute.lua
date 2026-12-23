@@ -123,16 +123,18 @@ clients = { ana, farmer, wither, carl }
 wither.ns.db = farmer.ns.db
 
 ana.ns.db.learnedQuests = {
-    [90001] = { title = "Skyfall Supplies", level = 12, min = 8, giver = "Vela Brightwind",
+    [90001] = { title = "Skyfall Supplies", level = 12, min = 8, giver = "Vela Brightwind", npc = true,
         zone = "Zephras Isle", x = 41.2, y = 55.8, side = "A",
         rewards = { { 210001, 10, 18, false }, { 210002, 10, 18, true } } },
     [90002] = { title = "No gear", rewards = {}, items = { { 6948, 3, true }, { -1, 1 } },
         money = 1500, xp = 420 },
+    [90014] = { title = "From a Bag", giver = "Ana", zone = "Zephras Isle", x = 5, y = 6, rewards = {} },
     [90003] = { title = "Bad|cffff0000colour", rewards = { { 5, 1, 1 } } }, -- left out
 }
 ana.ns.db.learnedDungeonQuests = {
     [91001] = { dungeon = "2601", title = "Into the Deep", level = 18, min = 14, side = "A",
-        giver = "Rell Stone", zone = "Zephras Isle", x = 12.5, y = 80.1, reward = 210004, at = 5 },
+        giver = "Rell Stone", npc = true, zone = "Zephras Isle", x = 12.5, y = 80.1, reward = 210004, at = 5 },
+    [91003] = { dungeon = "2601", title = "Bag Below", giver = "Ana", zone = "Zephras Isle", x = 5, y = 6 },
     [91002] = { dungeon = "Deep", title = "Bad dungeon" },                -- left out
 }
 ana.ns.db.learnedVendors = {
@@ -208,6 +210,14 @@ local got = store and store[id] or {}
 local quest = got.quests and got.quests[90001]
 check("a quest came whole", quest and quest.title, "Skyfall Supplies")
 check("with its giver's spot", quest and quest.x, 41.2)
+check("marked as an NPC", quest and quest.npc, true)
+local bag, below = got.quests and got.quests[90014], got.dungeons and got.dungeons[91003]
+check("a quest whose giver may be the player came", bag and bag.title, "From a Bag")
+check("without the name", bag and bag.giver == nil)
+check("or the spot", bag and bag.zone == nil and bag.x == nil)
+check("a dungeon quest like it came without the name", below and below.title == "Bag Below" and below.giver == nil
+    and below.zone == nil)
+check("and the sender's own list is not changed", ana.ns.db.learnedQuests[90014].giver, "Ana")
 check("and both rewards", quest and #quest.rewards, 2)
 local plain = got.quests and got.quests[90002]
 check("a quest with no gear still came", plain and plain.title, "No gear")
@@ -224,7 +234,7 @@ local vendor = got.vendors and got.vendors[800001]
 check("a vendor came whole", vendor and vendor.name, "Orin Gale")
 check("with its stock", vendor and vendor.items[210010][1], 1500)
 check("a vendor off the map was left out", got.vendors and got.vendors[800002] == nil)
-check("one chat line names the sender", wither.chat[#wither.chat], "Got 1 vendor and 3 quests from Ana Smith.")
+check("one chat line names the sender", wither.chat[#wither.chat], "Got 1 vendor and 5 quests from Ana Smith.")
 check("with a sound", sounds, 1)
 check("and a line on screen", #flashes, 1)
 check("the sender heard nothing back", #ana.chat, chatBefore)
@@ -269,7 +279,7 @@ current = ana
 C:Hello()
 Run()
 check("new data is taken once", #wither.chat + #farmer.chat, lines + 1)
-check("and says how many", farmer.chat[#farmer.chat], "Got 1 vendor and 4 quests from Ana Smith.")
+check("and says how many", farmer.chat[#farmer.chat], "Got 1 vendor and 6 quests from Ana Smith.")
 check("and replaces the old", farmer.ns.db.sharedData[id].quests[90004] ~= nil)
 
 print("\nstrangers and junk")
@@ -318,7 +328,7 @@ check("many and one", G(3, 1, "Bo Lee"), "Got 3 vendors and 1 quest from Bo Lee.
 print("\nthe log")
 current = farmer
 farmer.ns.Contribute:PrintLog()
-check("lists who sent data", farmer.chat[#farmer.chat], "Oct 18 14:02: 1 vendor and 3 quests from Ana Smith.")
+check("lists who sent data", farmer.chat[#farmer.chat], "Oct 18 14:02: 1 vendor and 5 quests from Ana Smith.")
 farmer.ns.db.sharedDataLog = nil
 farmer.ns.Contribute:PrintLog()
 check("says when nobody has", farmer.chat[#farmer.chat], "Nobody has shared data with you yet.")
