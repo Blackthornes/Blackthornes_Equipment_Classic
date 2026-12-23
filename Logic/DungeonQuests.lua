@@ -421,9 +421,17 @@ function DQ:Learn(questID, dungeon, line)
     if not title then return false end
     if type(ns.db.learnedDungeonQuests) ~= "table" then ns.db.learnedDungeonQuests = {} end
     local store = ns.db.learnedDungeonQuests
-    if store[questID] then return false end
     -- What the quest learner knows of it: its giver, level and rewards.
     local known = type(ns.db.learnedQuests) == "table" and ns.db.learnedQuests[questID] or {}
+    local old = store[questID]
+    if old then
+        -- An NPC takes the place of a giver kept before players were told apart.
+        if type(old) ~= "table" or old.npc or known.npc ~= true then return false end
+        old.giver, old.npc, old.zone = Plain(known.giver), true, Plain(known.zone)
+        old.x, old.y = Number(known.x), Number(known.y)
+        self.version = (self.version or 0) + 1
+        return true
+    end
     -- Only a giver the game said is no player: never a player's name or spot.
     local met = known.npc == true and known or {}
     local reward = 0

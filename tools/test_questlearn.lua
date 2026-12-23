@@ -222,6 +222,7 @@ Learn:Lay(90210, ns.db.learnedQuests[90210])
 local healed = Offer(90210, "Bob", CREATURE, false)
 suite.check("an NPC takes the place of a giver saved before the check",
     healed.giver == "Bob" and healed.zone == "Mulgore" and healed.x == 40 and healed.npc == true)
+suite.check("and the finder names the NPC at once", S.QUESTS[90210][6] == "Bob" and S.QUESTS[90210][8] == 40)
 suite.check("and is never replaced by the player", Offer(90210, "Testchar", "Player-1-0001", true).giver == "Bob")
 _G.UnitName = realName
 

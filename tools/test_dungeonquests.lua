@@ -116,6 +116,13 @@ local letter, asked = ns.db.learnedDungeonQuests[900004], ns.db.learnedDungeonQu
 suite.check("a dungeon quest never takes a player's name as its giver",
     letter and letter.giver == nil and letter.zone == nil and letter.x == nil)
 suite.check("but takes an NPC's", asked and asked.giver == "Bob" and asked.npc == true and asked.zone == "Durotar")
+-- A name kept before the check gives way once an NPC is met.
+ns.db.learnedDungeonQuests[900005] = { dungeon = "389", title = "Asked by Bob", giver = "Testchar",
+    zone = "Durotar", x = 9, y = 9, level = 15, at = 5 }
+suite.check("an old dungeon record takes the NPC's name and spot",
+    DQ:Learn(900005, "389", { title = "Asked by Bob" }) and ns.db.learnedDungeonQuests[900005].giver == "Bob"
+        and ns.db.learnedDungeonQuests[900005].x == 1 and ns.db.learnedDungeonQuests[900005].at == 5)
+suite.check("once", DQ:Learn(900005, "389", { title = "Asked by Bob" }) == false)
 _G.GetInstanceInfo = nil
 
 -- Forever's own, shipped at a release from quests met in game.

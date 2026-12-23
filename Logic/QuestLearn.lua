@@ -440,6 +440,8 @@ function QuestLearn:Learn(questID, seen)
     if at and (not rec.min or at < rec.min) then rec.min = at end
     -- An NPC takes the place of a giver kept before players were told apart.
     if seen.giver and not rec.npc then
+        -- Lay fills an empty giver only, so take the old one off the data.
+        if known and known.learned and rec.giver and known[6] == rec.giver then known[6] = "" end
         rec.giver, rec.npc, rec.zone, rec.x, rec.y = seen.giver, true, seen.zone, seen.x, seen.y
     end
     if not classic then QuestLearn.KeepExtras(rec, seen) end
