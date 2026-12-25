@@ -1,6 +1,8 @@
 -- Blackthornes Equipment -- UI/UpgradeChat.lua
--- One line in chat when an upgrade you can wear now lands in your bags:
--- looted, bought, sent by mail or traded.
+-- One line in chat and a banner (UI/Toast.lua) when an upgrade you can wear
+-- now lands in your bags: looted, bought, sent by mail or traded. Each has
+-- its own switch (`upgradeChat`, `upgradeToast`), and neither turns the
+-- other off.
 --
 -- What counts is an item that is new in the bags, not one that was there and
 -- became an upgrade later (a level up, a spec change). Each scan counts the
@@ -51,8 +53,21 @@ local function ForWhom(result)
     return L.Format("%s for you", how)
 end
 
+--- Is the chat line on? The banner asks its own switch (Toast:Show).
 function UpgradeChat:IsEnabled()
     return not (ns.db and ns.db.upgradeChat == false)
+end
+
+--- Is there anything to do about a new upgrade: a line, a banner, or
+--- putting it on?
+function UpgradeChat:Wanted()
+    return self:IsEnabled() or (ns.Toast and ns.Toast:IsEnabled())
+        or (ns.Wear and ns.Wear:AutoOn()) or false
+end
+
+--- A line in chat, unless Upgrades in Chat is off.
+function UpgradeChat:Say(text)
+    if self:IsEnabled() then ns.Print(text) end
 end
 
 --------------------------------------------------------------------------------
@@ -134,7 +149,7 @@ function UpgradeChat:Consider(link)
     if not result then return not MaybeGear(link) end
 
     if Compare.WearableUpgrade(result) and result.skill then
-        if self:IsEnabled() then self:Untrained(link, result) end
+        self:Untrained(link, result)
     elseif Compare.WearableUpgrade(result) then
         -- "Put on upgrades" (Logic/Wear.lua) takes it when it may; the
         -- usual line and banner come only if it is held back or the game
@@ -150,8 +165,7 @@ end
 
 --- The line in chat and the banner for an upgrade that waits for a click.
 function UpgradeChat:Announce(link, result)
-    if not self:IsEnabled() then return end
-    ns.Print(L.Format("upgrade in your bags: %s |c%s%s|r",
+    self:Say(L.Format("upgrade in your bags: %s |c%s%s|r",
         link, ns.COLORS.upgrade, Compare:HowMuch(result)))
     -- The banner too (UI/Toast.lua), unless it is a tracked upgrade,
     -- which gets its own.
@@ -167,7 +181,7 @@ end
 --- learning the skill brings the usual banner (SkillsChanged).
 function UpgradeChat:Untrained(link, result)
     local skill = Compare.SkillShown(result.skill)
-    ns.Print(L.Format("upgrade in your bags once you train %s: %s |c%s%s|r",
+    self:Say(L.Format("upgrade in your bags once you train %s: %s |c%s%s|r",
         skill, link, ns.COLORS.upgrade, Compare:HowMuch(result)))
     self.untrained = self.untrained or {}
     self.untrained[link] = true
@@ -209,7 +223,7 @@ function UpgradeChat:Recheck()
         if not carried[link] or not ok or not (result and result.verdict == "upgrade" and result.skill) then
             self.untrained[link] = nil
             if carried[link] and ok and Compare.WearableUpgrade(result) and not result.skill then
-                ns.Print(L.Format("you can wear %s now: |c%s%s|r", link, ns.COLORS.upgrade, Compare:HowMuch(result)))
+                self:Say(L.Format("you can wear %s now: |c%s%s|r", link, ns.COLORS.upgrade, Compare:HowMuch(result)))
                 if ns.Toast then
                     ns.Toast:Show({ title = L["Ready to wear"], link = link, wear = true,
                         text = ForWhom(result) })
@@ -225,8 +239,7 @@ function UpgradeChat:Scan()
     local wornNow = self:Worn()
     local wornBefore = self.worn or {}
     local before = self.counts
-    local autoOn = ns.Wear and ns.Wear:AutoOn()
-    local quiet = before == nil or self.baseline or self.settling or not (self:IsEnabled() or autoOn)
+    local quiet = before == nil or self.baseline or self.settling or not self:Wanted()
 
     -- A slot that could not be read would make everything in it look new on
     -- the next scan, so the next good scan only takes the counts again.
