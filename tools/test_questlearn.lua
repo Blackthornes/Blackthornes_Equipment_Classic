@@ -29,7 +29,7 @@ local player = ns.Finder:Player()
 
 -- The quest window
 local window = {
-    id = 90001, title = "A New Errand", npc = "Bob",
+    id = 90001, title = "A New Errand", npc = "Bob", guid = "Creature-0-1-0-1-3022-0000000001",
     choices = { "item:1001" }, rewards = { "item:1002" },
 }
 _G.GetQuestID = function() return window.id end
@@ -42,6 +42,7 @@ _G.GetQuestItemLink = function(kind, i)
 end
 _G.C_Item.GetItemInfoInstant = function(id) return id, "Armor", "Mail", "INVTYPE_CHEST" end
 _G.UnitName = function(unit) return unit == "npc" and window.npc or nil end
+_G.UnitGUID = function(unit) return unit == "npc" and window.guid or nil end
 _G.UnitLevel = function() return 12 end
 _G.C_QuestLog = { GetQuestDifficultyLevel = function() return 14 end }
 _G.C_Map = {
@@ -71,6 +72,8 @@ for _, source in ipairs(ns.Finder:SourcesFor(1001, player)) do
     if source.kind == "quest" then found = source end
 end
 suite.check("the finder offers it like any quest", found and found.questID == 90001 and found.name == "Bob")
+
+suite.check("the giver is marked as an NPC", rec and rec.npc == true)
 
 -- Not saved twice
 local before = rec.at
@@ -176,5 +179,51 @@ suite.check("seen by both sides, it is both sides'", ns.db.learnedQuests[90001].
 ns.db.learnedQuests[90001].side = nil
 Learn:OnQuestWindow(true)
 suite.check("an older record is not given a side", ns.db.learnedQuests[90001].side == nil)
+
+-- A quest started from an item puts the player where the giver stands, and
+-- one shared in a group the player who shared it. Neither name is kept.
+local realName = _G.UnitName
+_G.GetQuestID = function() return window.id end
+local isPlayer
+_G.UnitIsPlayer = function() return isPlayer end
+local me = "Testchar"
+_G.UnitName = function(unit)
+    if unit == "npc" then return window.npc end
+    return unit == "player" and me or nil
+end
+local function Offer(id, npc, guid, player)
+    window.id, window.title, window.npc, window.guid = id, "Quest " .. id, npc, guid
+    window.choices, window.rewards, isPlayer = {}, {}, player
+    Learn:OnQuestWindow(true)
+    return ns.db.learnedQuests[id]
+end
+local function NoGiver(got)
+    return got ~= nil and got.giver == nil and got.zone == nil and got.x == nil and got.y == nil and got.npc == nil
+end
+local CREATURE = "Creature-0-1-0-1-3022-0000000001"
+suite.check("a quest from an item keeps no giver or spot", NoGiver(Offer(90201, "Testchar", "Player-1-0001", true)))
+suite.check("nor one the client only names by the player's own name", NoGiver(Offer(90202, "Testchar", nil, false)))
+suite.check("nor one with an item's ID", NoGiver(Offer(90203, "Old Letter", "Item-1-0-0001", false)))
+suite.check("nor another player's name", NoGiver(Offer(90204, "Groupmate", "Player-1-0002", nil)))
+suite.check("nor another player's when only the player check answers", NoGiver(Offer(90205, "Groupmate", nil, true)))
+suite.check("nor a name nothing vouches for", NoGiver(Offer(90206, "Somebody", nil, nil)))
+suite.check("the finder shows no giver either", S.QUESTS[90201] and S.QUESTS[90201][6] == "")
+_G.UnitIsPlayer = function() error("secret value") end
+suite.check("nor one when the player check raises", NoGiver(Offer(90207, "Somebody", nil)))
+_G.UnitIsPlayer = function() return isPlayer end
+local object = Offer(90208, "Strange Orb", "GameObject-0-1-0-1-77-0000000001", false)
+suite.check("an object in the world is a giver", object.giver == "Strange Orb" and object.npc == true)
+local plain = Offer(90209, "Bob", nil, false)
+suite.check("so is an NPC whose ID can't be read", plain.giver == "Bob" and plain.npc == true)
+-- A name saved before this gives way to the NPC who really offers it.
+ns.db.learnedQuests[90210] = { title = "Quest 90210", giver = "Testchar", zone = "Durotar", x = 1, y = 2,
+    level = 14, min = 12, side = "H", rewards = {} }
+Learn:Lay(90210, ns.db.learnedQuests[90210])
+local healed = Offer(90210, "Bob", CREATURE, false)
+suite.check("an NPC takes the place of a giver saved before the check",
+    healed.giver == "Bob" and healed.zone == "Mulgore" and healed.x == 40 and healed.npc == true)
+suite.check("and the finder names the NPC at once", S.QUESTS[90210][6] == "Bob" and S.QUESTS[90210][8] == 40)
+suite.check("and is never replaced by the player", Offer(90210, "Testchar", "Player-1-0001", true).giver == "Bob")
+_G.UnitName = realName
 
 suite.done()

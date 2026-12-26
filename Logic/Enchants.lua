@@ -79,7 +79,7 @@ end
 -- enchant the data does not know. `equipLoc` says the weapon's kind, for
 -- weapon damage. The second return is true when it also gives something
 -- stats can't weigh (a proc, a resistance).
-function Enchants:StatsOf(enchantID, equipLoc)
+function Enchants:StatsOf(enchantID, equipLoc, slot)
     local effect = Data().EFFECTS[enchantID]
     if not effect then return nil end
     local stats = {}
@@ -93,15 +93,15 @@ function Enchants:StatsOf(enchantID, equipLoc)
         end
     end
     if effect.dmg then
-        stats.dps = (stats.dps or 0) + effect.dmg / SpeedFor(equipLoc)
+        stats.dps = (stats.dps or 0) + effect.dmg / SpeedFor(equipLoc) * (slot == 17 and 0.5 or 1)
     end
     return stats, effect.other == 1
 end
 
 --- How much an enchant is worth with these weights on an item that goes
 --- in `equipLoc`, or nil for one the data does not know.
-function Enchants:ScoreOf(enchantID, weights, equipLoc)
-    local stats, other = self:StatsOf(enchantID, equipLoc)
+function Enchants:ScoreOf(enchantID, weights, equipLoc, slot)
+    local stats, other = self:StatsOf(enchantID, equipLoc, slot)
     if not stats then return nil end
     return Weights:Score(stats, weights, RANGED_LOCS[equipLoc] or false), other
 end
@@ -316,12 +316,12 @@ function Enchants:ForSlot(slot, weights)
     local current = self.EnchantOf(link)
     local currentScore, other = 0, false
     if current then
-        currentScore, other = self:ScoreOf(current, weights, info.equipLoc)
+        currentScore, other = self:ScoreOf(current, weights, info.equipLoc, slot)
     end
     local plan = {
         slot = slot, link = link, equipLoc = info.equipLoc, current = current,
         currentScore = currentScore or 0, unknown = current and (currentScore == nil or other) or false,
-        worn = ns.Compare and ns.Compare:ScoreOf(link, weights) or nil, picks = {},
+        worn = ns.Compare and (slot == 17 and ns.Compare:OffHandScore(link, weights) or ns.Compare:ScoreOf(link, weights)) or nil, picks = {},
     }
     -- Its stats not in yet: weighed again once they are.
     local waiting = plan.worn == nil
@@ -330,7 +330,7 @@ function Enchants:ForSlot(slot, weights)
     for recipeID, recipe in pairs(Data().RECIPES) do
         if self.Fits(recipe, slot, info) then
             fits = true
-            local score = self:ScoreOf(recipe.e, weights, info.equipLoc)
+            local score = self:ScoreOf(recipe.e, weights, info.equipLoc, slot)
             if score and recipe.e ~= current then
                 local gain = score - plan.currentScore
                 local base = plan.worn and plan.worn > 0 and plan.worn or nil

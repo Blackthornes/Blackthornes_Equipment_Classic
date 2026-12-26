@@ -234,6 +234,7 @@ function Contribute.CleanQuest(raw)
     local giver, zone = Text(raw.giver), Text(raw.zone)
     if giver and zone and Spot(raw.x) and Spot(raw.y) then
         rec.giver, rec.zone, rec.x, rec.y = giver, zone, raw.x, raw.y
+        if raw.npc == true then rec.npc = true end
     end
     if SIDES[raw.side] then rec.side = raw.side end
     if type(raw.rewards) == "table" then
@@ -276,6 +277,7 @@ function Contribute.CleanDungeonQuest(raw)
     local giver, zone = Text(raw.giver), Text(raw.zone)
     if giver and zone and Spot(raw.x) and Spot(raw.y) then
         rec.giver, rec.zone, rec.x, rec.y = giver, zone, raw.x, raw.y
+        if raw.npc == true then rec.npc = true end
     end
     if WholeNumber(raw.reward, 1, Contribute.MAX_ID) then rec.reward = raw.reward end
     return rec
@@ -335,6 +337,13 @@ local function Size(value)
     return ok and type(text) == "string" and #text or nil
 end
 
+--- A giver goes only when the game said it is no player: one kept before
+--- that was asked may be the player's own name, or a group mate's.
+local function NoPlayers(rec)
+    if rec and not rec.npc then rec.giver, rec.zone, rec.x, rec.y = nil, nil, nil, nil end
+    return rec
+end
+
 --- What goes: the player's own learned quests ("q"), vendors ("v") and
 --- dungeon quests ("d"), by quest and NPC ID. Past BUDGET bytes the lowest
 --- quest IDs are left out (Forever's own are the highest), so the same
@@ -345,7 +354,8 @@ function Contribute:Payload()
     local count = 0
     for _, questID in ipairs(KeysHighFirst(db.learnedQuests)) do
         if count >= self.MAX_QUESTS then break end
-        local rec = WholeNumber(questID, 1, self.MAX_ID) and self.CleanQuest(db.learnedQuests[questID])
+        local rec = WholeNumber(questID, 1, self.MAX_ID)
+            and NoPlayers(self.CleanQuest(db.learnedQuests[questID]))
         if rec then
             payload.q[questID] = rec
             count = count + 1
@@ -354,7 +364,8 @@ function Contribute:Payload()
     count = 0
     for _, questID in ipairs(KeysHighFirst(db.learnedDungeonQuests)) do
         if count >= self.MAX_DUNGEON_QUESTS then break end
-        local rec = WholeNumber(questID, 1, self.MAX_ID) and self.CleanDungeonQuest(db.learnedDungeonQuests[questID])
+        local rec = WholeNumber(questID, 1, self.MAX_ID)
+            and NoPlayers(self.CleanDungeonQuest(db.learnedDungeonQuests[questID]))
         if rec then
             payload.d[questID] = rec
             count = count + 1

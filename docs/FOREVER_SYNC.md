@@ -3,7 +3,7 @@
 Where this Classic Era copy stands against Forever Equipment
 (`Blackthornes/Blackthornes_Equipment`). Forever is only ever read from here.
 
-Last Forever commit copied over: `18fcaf6` (Forever main, 2026-12-06).
+Last Forever commit copied over: `6353269` (Forever main, 2026-12-22).
 The first copy was made from `b871fde` (Forever main, the merge of
 its PR #244, 2026-10-23). This copy was made from it with its history on
 2026-10-24.
@@ -205,3 +205,15 @@ Brought over one at a time since:
   `9237b16` (already here), `1f6d6da`'s small panel and `2d874ee`
   (Forever's newer windows), `f721233`, `3306daf`, `b961ec3` (Forever data
   tools), `2df0d6b`'s Mental Dexterity (not in Era).
+- Idea check 2026-12-26 (the owner said build all that fit): `c943e83`
+  (an animation stopped mid step stays stopped), `8f6b2c4` and
+  `2b7fde6`, `c0c0fe2` in game parts only (a player's name is never kept
+  as a quest's giver; the Forever data tools stay as they were),
+  `04db313` (the upgrade banner shows with Upgrades in Chat off), the
+  Alts, enchant and Also Good parts of `9407861`, and What's New using
+  the player's font (`UI/WhatsNew.lua` FILE_VERSION 8). Not taken:
+  `f181f0a` and `748ec38` (lean on Butler and Forever alt code Era lacks),
+  `86b261e` and `6353269` (Forever's newer windows and backup weapons),
+  `befbf48`, `447869f`, `c8af908`, `b84721f` ("no use" for Butler, whose
+  Sell Common Gear Drops Era skipped), `b73e892`, `6a9b4e7` (class
+  training stays the same as Butler Classic's).

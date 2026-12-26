@@ -2535,7 +2535,9 @@ function UpgradeQuest:AlsoGood(quest)
     local finder = ns.Finder
     local found = finder and finder.latest
     if type(quest) ~= "table" or type(found) ~= "table" or type(found.all) ~= "table" then return {} end
-    local key = tostring(quest.itemID) .. "|" .. tostring(quest.slot)
+    local hidden = 0
+    for _ in pairs(self:Skipped()) do hidden = hidden + 1 end
+    local key = tostring(quest.itemID) .. "|" .. tostring(quest.slot) .. "|" .. hidden
     if alsoKept.found == found and alsoKept.key == key then return alsoKept.list end
     local list, skipped = {}, self:Skipped()
     local zone = found.player and found.player.zone

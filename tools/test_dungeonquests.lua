@@ -104,6 +104,25 @@ logLines = { { questID = 900003, title = "Picked Up Inside", level = 15 } }
 DQ:LearnLog(900003)
 suite.check("a quest accepted inside a dungeon is learned for it",
     ns.db.learnedDungeonQuests[900003] and ns.db.learnedDungeonQuests[900003].dungeon == "389")
+-- The giver is copied from the quest learner only when it is an NPC.
+ns.db.learnedQuests = ns.db.learnedQuests or {}
+ns.db.learnedQuests[900004] = { title = "Read a Letter", giver = "Testchar", zone = "Durotar", x = 1, y = 2, rewards = {} }
+ns.db.learnedQuests[900005] = { title = "Asked by Bob", giver = "Bob", npc = true, zone = "Durotar", x = 1, y = 2, rewards = {} }
+logLines = { { questID = 900004, title = "Read a Letter", level = 15 } }
+DQ:LearnLog(900004)
+logLines = { { questID = 900005, title = "Asked by Bob", level = 15 } }
+DQ:LearnLog(900005)
+local letter, asked = ns.db.learnedDungeonQuests[900004], ns.db.learnedDungeonQuests[900005]
+suite.check("a dungeon quest never takes a player's name as its giver",
+    letter and letter.giver == nil and letter.zone == nil and letter.x == nil)
+suite.check("but takes an NPC's", asked and asked.giver == "Bob" and asked.npc == true and asked.zone == "Durotar")
+-- A name kept before the check gives way once an NPC is met.
+ns.db.learnedDungeonQuests[900005] = { dungeon = "389", title = "Asked by Bob", giver = "Testchar",
+    zone = "Durotar", x = 9, y = 9, level = 15, at = 5 }
+suite.check("an old dungeon record takes the NPC's name and spot",
+    DQ:Learn(900005, "389", { title = "Asked by Bob" }) and ns.db.learnedDungeonQuests[900005].giver == "Bob"
+        and ns.db.learnedDungeonQuests[900005].x == 1 and ns.db.learnedDungeonQuests[900005].at == 5)
+suite.check("once", DQ:Learn(900005, "389", { title = "Asked by Bob" }) == false)
 _G.GetInstanceInfo = nil
 
 -- Forever's own, shipped at a release from quests met in game.
