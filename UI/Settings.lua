@@ -471,6 +471,14 @@ function SettingsUI:BuildGear()
     end, ns.Compare and ns.Compare.BestArmorOnly() or false)
     controls.bestArmorOnly:SetPoint("TOPLEFT", CONTROL_X, -2)
 
+    -- Judge each piece with the enchant on it (Logic/Compare.lua). Off to start.
+    local enchantsRow = pages:Row("gear", 1, L["Count My Enchants:"],
+        L["Counts the enchants on your gear when looking for upgrades."])
+    controls.countEnchants = Widgets.CreateCheckbox(enchantsRow, L["On"], function(checked)
+        if ns.Compare then ns.Compare:SetCountEnchants(checked) end
+    end, ns.db.countEnchants == true)
+    controls.countEnchants:SetPoint("TOPLEFT", CONTROL_X, -2)
+
     -- Saved per character too: what hit is worth past the cap depends on
     -- what the character fights.
     local hitRow = pages:Row("gear", 1, L["Hit Cap:"], nil)
@@ -1167,6 +1175,7 @@ function SettingsUI:Refresh()
     controls.upgradeChat:SetChecked(ns.db.upgradeChat ~= false)
     controls.autoEquip:SetChecked(ns.db.autoEquip == true)
     controls.bestArmorOnly:SetChecked(ns.Compare.BestArmorOnly())
+    controls.countEnchants:SetChecked(ns.db.countEnchants == true)
     controls.rewardButton:SetChecked(ns.db.rewardButton ~= false)
     controls.suffixLine:Sync()
     controls.altTooltipLine:Sync()

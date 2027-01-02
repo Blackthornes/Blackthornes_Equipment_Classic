@@ -499,6 +499,8 @@ local DEFAULTS = {
     -- Only quests a player can do alone, in the finder and the upgrade
     -- quest (Finder:SoloOnly). Off unless ticked.
     soloQuestsOnly = false,
+    -- Judge each piece of gear with the enchant on it (Logic/Compare.lua).
+    countEnchants = false,
     -- How many levels above the character a quest the finder offers may
     -- be, 0 to 10, or 11 for any (Finder:QuestLevelsAbove).
     questLevelsAbove = 4,

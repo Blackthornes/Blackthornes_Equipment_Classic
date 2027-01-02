@@ -66,6 +66,55 @@ local FIRST_BAG, LAST_BAG = 0, 4
 -- let them go.
 local scores = setmetatable({}, { __mode = "k" })
 
+--------------------------------------------------------------------------------
+-- Count My Enchants (issue 722, 2027-01-01)
+--
+-- Off to start, and gear is judged with no enchant at all. On, each piece
+-- counts with the enchant written in its own link, so an enchanted piece is
+-- weighed for all it gives, worn or not. The piece's own stats are then read
+-- from its link with the enchant taken out, so an enchant can't count twice
+-- whatever the client says of an enchanted link. One that stats can't weigh
+-- (a proc) counts as nothing. Saved as BlackthornesEquipmentDB.countEnchants,
+-- for all characters (never rename it).
+--------------------------------------------------------------------------------
+
+--- Is Count My Enchants on?
+function Compare.CountsEnchants()
+    return type(ns.db) == "table" and ns.db.countEnchants == true
+end
+
+--- Turn it on or off, and judge everything again.
+function Compare:SetCountEnchants(on)
+    if type(ns.db) ~= "table" then return end
+    ns.db.countEnchants = on and true or false
+    self:ForgetScores()
+    Weights:Changed()
+end
+
+--- A link with its enchant taken out while Count My Enchants is on, so the
+--- piece is judged for itself alone. The same link while it is off.
+function Compare.WithoutEnchant(link)
+    if not Compare.CountsEnchants() or not ns.Enchants then return link end
+    -- A link the game won't let an addon read (in an instance) raises when
+    -- searched: it is handed back as it came.
+    local plain = Items.PlainLink(link)
+    if not plain or not ns.Enchants.EnchantOf(plain) then return link end
+    return (plain:gsub("(item:%-?%d+:)%d+", "%1", 1))
+end
+
+--- The link to read a piece's own stats from, and what its enchant adds to
+--- them: nil with the switch off, no enchant, or one the data doesn't know.
+local function EnchantOn(link, info)
+    local bare = Compare.WithoutEnchant(link)
+    if bare == link then return link, nil end
+    return bare, (ns.Enchants:StatsOf(ns.Enchants.EnchantOf(link), info and info.equipLoc))
+end
+
+--- Lay an enchant's stats over a piece's own (`stats` is changed).
+local function AddEnchant(stats, extra)
+    for name, value in pairs(extra or {}) do stats[name] = (stats[name] or 0) + value end
+end
+
 --- One item's score for these weights, or nil if its stats cannot be read.
 -- The second and third returns are its hit (percent, the kind the spec
 -- cares about) and what that hit adds to the score, for the hit cap.
@@ -74,13 +123,15 @@ function Compare:ScoreOf(link, weights)
     local held = kept and kept[link]
     if held then return held[1], held[2], held[3] end
 
-    local raw = Items:Stats(link)
+    local info = Items:Info(link)
+    local bare, extra = EnchantOn(link, info)
+    local raw = Items:Stats(bare)
     if not raw then return nil end
 
-    local info = Items:Info(link)
     local stats = Weights:Normalize(raw)
-    local schools = Items:SchoolDamage(link)
+    local schools = Items:SchoolDamage(bare)
     Weights:AddSchools(stats, schools)
+    AddEnchant(stats, extra)
     local score, hit = Weights:Score(stats, weights, info and RANGED[info.equipLoc] or false)
     local _, hitWeight = Weights.HitKind(weights)
     hit = hit or 0
@@ -94,7 +145,7 @@ function Compare:ScoreOf(link, weights)
     -- Kept only once everything it read had loaded: the stats, what kind of
     -- item it is, and the tooltip's school damage (nil until it can be read).
     if type(weights) == "table" and type(link) == "string" and info and schools
-        and Items:SchoolDamageKnown(link) then
+        and Items:SchoolDamageKnown(bare) then
         kept = scores[weights]
         if not kept then
             kept = {}
@@ -116,9 +167,12 @@ function Compare:OffHandCut(link, weights)
     if type(link) ~= "string" or type(weights) ~= "table" then return 0 end
     local info = Items:Info(link)
     if not (info and OFF_HAND_WEAPONS[info.equipLoc]) then return 0 end
-    local raw = Items:Stats(link)
+    local bare, extra = EnchantOn(link, info)
+    local raw = Items:Stats(bare)
     if not raw then return 0 end
-    local dps = Weights:Normalize(raw).dps
+    local stats = Weights:Normalize(raw)
+    AddEnchant(stats, extra)
+    local dps = stats.dps
     local weight = weights.meleeDps
     if type(dps) ~= "number" or type(weight) ~= "number" then return 0 end
     local factor = Weights:FactorFor(weights, info.classID, info.subclassID) or 1
@@ -132,7 +186,8 @@ function Compare:OffHandScore(link, weights)
     return score - self:OffHandCut(link, weights)
 end
 
---- Forget every kept score: what rating gives moves with the level.
+--- Forget every kept score: what rating gives moves with the level, and
+--- Count My Enchants changes what a link is worth.
 function Compare:ForgetScores()
     scores = setmetatable({}, { __mode = "k" })
     if Weights.ForgetRatings then Weights:ForgetRatings() end
