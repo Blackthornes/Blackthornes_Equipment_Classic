@@ -507,16 +507,16 @@ local function Who(names)
     return L.Format("%s, %s or %d more", names[1], names[2], #names - 2)
 end
 
---- How to get it, in words: "You can make it (Enchanting)".
+--- How to get it, in words: "You can make it (Enchanting 150)".
 function Enchants:Describe(source, money)
     if not source then return "" end
     money = money or function() return nil end
     local profession = source.profession or L["a profession"]
     local text
     if source.state == "known" then
-        text = L.Format("You can make it (%s)", profession)
+        text = L.Format("You can make it (%s)", ns.Crafting.ProfessionSkill(source))
     elseif source.state == "alt" then
-        text = L.Format("%s can make it (%s)", Who(source.who), profession)
+        text = L.Format("%s can make it (%s)", Who(source.who), ns.Crafting.ProfessionSkill(source))
     elseif source.state == "learn" then
         text = source.skill and L.Format("You can learn it (%s %d)", profession, source.skill)
             or L.Format("You can learn it (%s)", profession)

@@ -74,7 +74,7 @@ suite.check("a recipe you know: you can make it", known.state == "known", known.
 suite.check("materials priced where a vendor sells them, the rest unpriced",
     known.cost == 40 and known.partial == true, tostring(known.cost))
 suite.check("it reads plainly",
-    Crafting:Describe(known, Finder.Money) == "You can make it (Leatherworking)  materials over |cffeda55f40c|r",
+    Crafting:Describe(known, Finder.Money) == "You can make it (Leatherworking 50)  materials over |cffeda55f40c|r",
     Crafting:Describe(known, Finder.Money))
 suite.check("its materials in words", Crafting:MaterialsText(3001) == "8 Light Leather, 4 Coarse Thread")
 
@@ -90,6 +90,10 @@ local other = Source(3003)
 suite.check("another profession, bind on equip: someone else makes it", other.state == "other", other.state)
 suite.check("in words", Crafting:Describe(other, Finder.Money):find("Made with Tailoring 75", 1, true) == 1)
 suite.check("bind on pickup from a profession you lack is never offered", Source(3004) == nil)
+local madeWith, madeColor = Crafting:TooltipLine(3004)
+suite.check("but its tooltip still says the profession and skill it takes",
+    madeWith == "Made with Tailoring 75" and madeColor == "muted", madeWith)
+suite.check("an item nobody crafts says nothing", Crafting:TooltipLine(900) == nil)
 
 C.ITEMS[3002][2] = 120
 Crafting:Forget()
@@ -137,10 +141,11 @@ local alt = Source(3003)
 suite.check("an alt of your side who knows it can make it", alt.state == "alt" and #alt.who == 1
     and alt.who[1] == "Bob Wither", alt.who[1])
 suite.check("in words, with the auction price beside it",
-    Crafting:Describe(alt, Finder.Money):find("Bob Wither can make it (Tailoring)", 1, true) == 1
+    Crafting:Describe(alt, Finder.Money):find("Bob Wither can make it (Tailoring 75)", 1, true) == 1
     and Crafting:Describe(alt, Finder.Money):find("|cffffd7002g|r |cffc7c7cf50s|r at the auction house", 1, true) ~= nil,
     Crafting:Describe(alt, Finder.Money))
-suite.check("the tooltip says so too", Crafting:TooltipLine(3003) == "Bob Wither can make this")
+suite.check("the tooltip says so too", Crafting:TooltipLine(3003) == "Bob Wither can make this (Tailoring 75)",
+    Crafting:TooltipLine(3003))
 
 -- An alt on another realm can't mail what it makes: Tradeskills says who
 -- is in reach (realm and side), and an RP-PvP alt was named as a maker for
@@ -162,7 +167,8 @@ Crafting:Forget()
 suite.check("an older Tradeskills falls back to the short name", Source(3003).who[1] == "Bob")
 _G.BlackthornesTS.Recipes.GetCharacterName = function(_, key) return key == "alt-1" and "Bob Wither" or "Grom Hall" end
 Crafting:Forget()
-suite.check("and for your own", Crafting:TooltipLine(3001) == "You can make this")
+suite.check("and for your own", Crafting:TooltipLine(3001) == "You can make this (Leatherworking 50)",
+    Crafting:TooltipLine(3001))
 
 -- The skill Forever asks for, as Tradeskills read it from the recipe item.
 _G.BlackthornesTS.RecipeBook = { GetSkill = function(_, id) if id == 9003 then return 60 end end }
@@ -206,7 +212,10 @@ suite.check("one only the other side knows is not offered", C.ITEMS[3104] and So
 suite.check("Classic's row is kept as it is", C.ITEMS[3001].learned == nil and C.ITEMS[3001][3] == 9001)
 suite.check("its materials read by name, from the client where Classic has none",
     Crafting:MaterialsText(3101) == "12 Light Leather, 2 Item", Crafting:MaterialsText(3101))
-suite.check("the tooltip says so", Crafting:TooltipLine(3101) == "You can make this")
+suite.check("the tooltip says so, the profession alone where the skill isn't known",
+    Crafting:TooltipLine(3101) == "You can make this (Leatherworking)", Crafting:TooltipLine(3101))
+suite.check("one only the other side knows still names its profession",
+    Crafting:TooltipLine(3104) == "Made with Leatherworking", Crafting:TooltipLine(3104))
 
 -- An item the client has not loaded waits, and is laid once it has.
 env.items["item:3106"] = nil
