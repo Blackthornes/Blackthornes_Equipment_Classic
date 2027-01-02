@@ -28,7 +28,7 @@ end
 -- section changes this line too, and tools/check_release.py refuses a tag it
 -- does not match. Played straight from the repository there is no packager
 -- to fill in the TOC's version, so this is the one shown.
-ns.RELEASED_VERSION = "0.14.0"
+ns.RELEASED_VERSION = "0.15.0"
 
 -- The TOC carries @project-version@, which the release packager rewrites to
 -- the tag it is building, "v0.2.0" say. Running straight from the repository
@@ -499,6 +499,8 @@ local DEFAULTS = {
     -- Only quests a player can do alone, in the finder and the upgrade
     -- quest (Finder:SoloOnly). Off unless ticked.
     soloQuestsOnly = false,
+    -- Judge each piece of gear with the enchant on it (Logic/Compare.lua).
+    countEnchants = false,
     -- How many levels above the character a quest the finder offers may
     -- be, 0 to 10, or 11 for any (Finder:QuestLevelsAbove).
     questLevelsAbove = 4,
@@ -574,6 +576,7 @@ local DEFAULTS = {
 
 -- Per character, because class and spec are. `spec` is the spec the player
 -- picked to be judged as; nil means work it out from the character.
+-- `talentSpec` is the spec the talents last gave (Weights:AutoSpec).
 local CHAR_DEFAULTS = {
     spec = nil,
 }

@@ -832,8 +832,11 @@ function Weights:OnEnable()
     ns.RegisterEvent(self, "PLAYER_LEVEL_UP", self.ForgetRatings)
 end
 
---- The spec this character is judged as, and why: "picked", "talents" or
---- "default". Nil when there are no weights for the class yet.
+--- The spec this character is judged as, and why: "picked", "talents",
+--- "last" (what the talents gave before they went quiet) or "default". Nil when there are no weights for the class yet. When the
+--- talents don't answer, or show nothing spent or a tie, the spec they last
+--- gave stays (`charDB.talentSpec`, never rename it): the client can go quiet
+--- for a moment, and that turned a Fury warrior into Arms, the default.
 function Weights:CurrentSpec()
     local class = self:PlayerClass()
     local specs = class and SPECS[class]
@@ -855,9 +858,14 @@ function Weights:CurrentSpec()
             end
         end
         if best and not tied and specs.order[best] then
-            return specs.order[best], "talents", class
+            local spec = specs.order[best]
+            if ns.charDB and ns.charDB.talentSpec ~= spec then ns.charDB.talentSpec = spec end
+            return spec, "talents", class
         end
     end
+
+    local last = ns.charDB and ns.charDB.talentSpec
+    if last and specs[last] and specs[last].weights then return last, "last", class end
 
     return specs.default, "default", class
 end
@@ -1624,6 +1632,7 @@ end
 local WHY = {
     picked = L["you picked it"],
     talents = L["from your talent points"],
+    last = L["from your talent points"],
     default = L["the default until you spend talent points"],
 }
 

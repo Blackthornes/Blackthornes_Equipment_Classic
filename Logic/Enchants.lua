@@ -9,8 +9,8 @@
 -- make it is read the way crafted gear is (Logic/Crafting.lua): you, an alt
 -- (Tradeskills' recipes), you can learn it, or someone else.
 --
--- Gear upgrades are still judged without enchants: counting the one you'd
--- lose would change verdicts players see today.
+-- Gear upgrades are judged without enchants unless Count My Enchants is on
+-- (Logic/Compare.lua). The percents here are always of the piece itself.
 --
 -- Laid out once per gear, level or weights change and kept: Tradeskills asks
 -- ForRecipe for every row of its Level Up tab.
@@ -318,10 +318,12 @@ function Enchants:ForSlot(slot, weights)
     if current then
         currentScore, other = self:ScoreOf(current, weights, info.equipLoc, slot)
     end
+    -- Count My Enchants must not change these percents: the piece alone.
+    local bare = ns.Compare and ns.Compare.WithoutEnchant(link) or link
     local plan = {
         slot = slot, link = link, equipLoc = info.equipLoc, current = current,
         currentScore = currentScore or 0, unknown = current and (currentScore == nil or other) or false,
-        worn = ns.Compare and (slot == 17 and ns.Compare:OffHandScore(link, weights) or ns.Compare:ScoreOf(link, weights)) or nil, picks = {},
+        worn = ns.Compare and (slot == 17 and ns.Compare:OffHandScore(bare, weights) or ns.Compare:ScoreOf(bare, weights)) or nil, picks = {},
     }
     -- Its stats not in yet: weighed again once they are.
     local waiting = plan.worn == nil
@@ -505,16 +507,16 @@ local function Who(names)
     return L.Format("%s, %s or %d more", names[1], names[2], #names - 2)
 end
 
---- How to get it, in words: "You can make it (Enchanting)".
+--- How to get it, in words: "You can make it (Enchanting 150)".
 function Enchants:Describe(source, money)
     if not source then return "" end
     money = money or function() return nil end
     local profession = source.profession or L["a profession"]
     local text
     if source.state == "known" then
-        text = L.Format("You can make it (%s)", profession)
+        text = L.Format("You can make it (%s)", ns.Crafting.ProfessionSkill(source))
     elseif source.state == "alt" then
-        text = L.Format("%s can make it (%s)", Who(source.who), profession)
+        text = L.Format("%s can make it (%s)", Who(source.who), ns.Crafting.ProfessionSkill(source))
     elseif source.state == "learn" then
         text = source.skill and L.Format("You can learn it (%s %d)", profession, source.skill)
             or L.Format("You can learn it (%s)", profession)

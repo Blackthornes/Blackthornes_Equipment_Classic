@@ -5,6 +5,9 @@
 local _, ns = ...
 
 ns.WHATS_NEW = {
+    { version = "0.15.0", lines = {
+        "Count My Enchants weighs the enchants on your gear when it looks for upgrades.",
+    } },
     { version = "0.13.0", lines = {
         "A key opens or closes the Equipment window.",
     } },
@@ -13,10 +16,5 @@ ns.WHATS_NEW = {
         "Take Me There points the way to a trainer.",
         "Hit Cap picks Same Level or Raid Bosses.",
         "Enchant names show in your language.",
-    } },
-    { version = "0.11.0", lines = {
-        "The way there walks around zones too high for you.",
-        "The way there leads a ghost back to its body.",
-        "The arrow's close gem puts it away for good.",
     } },
 }

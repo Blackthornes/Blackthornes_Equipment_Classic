@@ -129,6 +129,41 @@ ns = LoadTraits({ [5020] = 3 }, { config = false })
 spec, why = ns.Weights:CurrentSpec()
 suite.check("no active config falls back to the default", why == "default", why)
 
+-- Talents that answered before and then don't (the client can go quiet for a
+-- moment, at logout for one) leave the character judged as it was. A Fury
+-- warrior turned into Arms, the default (2026-12-28).
+for _, quiet in ipairs({ "no config", "no info", "nothing spent", "a tie" }) do
+    ns = LoadTraits({ [1020] = 0, [5020] = 3 })
+    spec, why = ns.Weights:CurrentSpec()
+    suite.check(quiet .. ": first the talents answer", spec == "marks" and why == "talents", why)
+    if quiet == "no config" then
+        _G.C_ClassTalents.GetActiveConfigID = function() return nil end
+    elseif quiet == "no info" then
+        _G.C_Traits.GetConfigInfo = function() return nil end
+    else
+        local ranks = quiet == "a tie" and 2 or 0
+        _G.C_Traits.GetNodeInfo = function(_, nodeID) return { posX = nodeID, ranksPurchased = ranks } end
+    end
+    ns.Weights:ForgetPoints()
+    spec, why = ns.Weights:CurrentSpec()
+    suite.check(quiet .. ": the last spec stays", spec == "marks" and why == "last", spec)
+    env.chat = {}
+    ns.HandleSlash("spec")
+    suite.check(quiet .. ": /beq spec doesn't call it the default",
+        env.ChatText():find("Marksmanship", 1, true) and not env.ChatText():find("default", 1, true), env.ChatText())
+end
+-- New talents still win over what was remembered.
+ns = LoadTraits({ [1020] = 0, [5020] = 3 })
+ns.Weights:CurrentSpec()
+_G.C_Traits.GetNodeInfo = function(_, nodeID) return { posX = nodeID, ranksPurchased = nodeID == 1020 and 5 or 0 } end
+ns.Weights:ForgetPoints()
+spec, why = ns.Weights:CurrentSpec()
+suite.check("a respec changes the spec", spec == "beast" and why == "talents", spec)
+-- A remembered spec the class doesn't have is passed over.
+ns = LoadTraits({ [5020] = 3 }, { config = false })
+ns.charDB.talentSpec = "fury"
+suite.check("a remembered spec of no use is the default", ns.Weights:CurrentSpec() == "beast")
+
 ns = LoadTraits({ [5020] = 3 })
 ns.HandleSlash("spec sv")
 spec, why = ns.Weights:CurrentSpec()

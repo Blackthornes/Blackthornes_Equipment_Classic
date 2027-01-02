@@ -123,7 +123,7 @@ function SettingsUI:SpecHint()
     local name = ns.Weights:SpecName(class, spec)
     if why == "picked" then
         return L.Format("Judging gear as %s because you picked it. Auto goes back to your talents.", name)
-    elseif why == "talents" then
+    elseif why == "talents" or why == "last" then
         return L.Format("Judging gear as %s, the tree with most of your talent points.", name)
     end
     return L.Format("Judging gear as %s until your talents say otherwise.", name)
@@ -470,6 +470,14 @@ function SettingsUI:BuildGear()
         if ns.Compare then ns.Compare:SetBestArmorOnly(checked) end
     end, ns.Compare and ns.Compare.BestArmorOnly() or false)
     controls.bestArmorOnly:SetPoint("TOPLEFT", CONTROL_X, -2)
+
+    -- Judge each piece with the enchant on it (Logic/Compare.lua). Off to start.
+    local enchantsRow = pages:Row("gear", 1, L["Count My Enchants:"],
+        L["Counts the enchants on your gear when looking for upgrades."])
+    controls.countEnchants = Widgets.CreateCheckbox(enchantsRow, L["On"], function(checked)
+        if ns.Compare then ns.Compare:SetCountEnchants(checked) end
+    end, ns.db.countEnchants == true)
+    controls.countEnchants:SetPoint("TOPLEFT", CONTROL_X, -2)
 
     -- Saved per character too: what hit is worth past the cap depends on
     -- what the character fights.
@@ -1167,6 +1175,7 @@ function SettingsUI:Refresh()
     controls.upgradeChat:SetChecked(ns.db.upgradeChat ~= false)
     controls.autoEquip:SetChecked(ns.db.autoEquip == true)
     controls.bestArmorOnly:SetChecked(ns.Compare.BestArmorOnly())
+    controls.countEnchants:SetChecked(ns.db.countEnchants == true)
     controls.rewardButton:SetChecked(ns.db.rewardButton ~= false)
     controls.suffixLine:Sync()
     controls.altTooltipLine:Sync()

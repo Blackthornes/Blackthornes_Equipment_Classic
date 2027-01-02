@@ -3,7 +3,7 @@
 Where this Classic Era copy stands against Forever Equipment
 (`Blackthornes/Blackthornes_Equipment`). Forever is only ever read from here.
 
-Last Forever commit copied over: `6353269` (Forever main, 2026-12-22).
+Last Forever commit copied over: `737d714` (Forever main, 2027-01-02; only the ideas below).
 The first copy was made from `b871fde` (Forever main, the merge of
 its PR #244, 2026-10-23). This copy was made from it with its history on
 2026-10-24.
@@ -217,3 +217,14 @@ Brought over one at a time since:
   `befbf48`, `447869f`, `c8af908`, `b84721f` ("no use" for Butler, whose
   Sell Common Gear Drops Era skipped), `b73e892`, `6a9b4e7` (class
   training stays the same as Butler Classic's).
+- Idea check 2027-01-02 (built with no input, as the owner set it):
+  `38f2086` (the bug check, secure buttons against labels included),
+  `90ed3c6` and `f2d8ea5` (the last spec stays when the talents go quiet),
+  `e0d2668` and `9632a38` (Count My Enchants, off to start; the Inspect
+  Gear, Why It's Better, Backup Weapons and Off Spec parts left out), and
+  `5c05fdc`, `7255e19`, `737d714` (the profession and skill an item needs,
+  on the tooltip and where to get it; My Gear and Gear Road are Forever's).
+  Not taken: `30f63de`, `59bb241`, `fba004c`, `374bf94`, `a5d2dca` (Banner
+  Stays, built on Forever's newer banner strip; Era's banner is the older
+  build), `ff9d7c8` and `29e257f` (a two-hander against a pair, built on
+  Backup Weapons and Forever's newer off hand math).
