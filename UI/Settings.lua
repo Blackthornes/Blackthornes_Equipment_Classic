@@ -123,7 +123,7 @@ function SettingsUI:SpecHint()
     local name = ns.Weights:SpecName(class, spec)
     if why == "picked" then
         return L.Format("Judging gear as %s because you picked it. Auto goes back to your talents.", name)
-    elseif why == "talents" then
+    elseif why == "talents" or why == "last" then
         return L.Format("Judging gear as %s, the tree with most of your talent points.", name)
     end
     return L.Format("Judging gear as %s until your talents say otherwise.", name)

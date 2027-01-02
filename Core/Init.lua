@@ -574,6 +574,7 @@ local DEFAULTS = {
 
 -- Per character, because class and spec are. `spec` is the spec the player
 -- picked to be judged as; nil means work it out from the character.
+-- `talentSpec` is the spec the talents last gave (Weights:AutoSpec).
 local CHAR_DEFAULTS = {
     spec = nil,
 }
